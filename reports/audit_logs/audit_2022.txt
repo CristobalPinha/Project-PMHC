@@ -1,0 +1,29 @@
+AUDIT LOG - CASEN 2022
+============================================================
+
+ESTADO INICIAL:
+  Registros: 202231
+  Columnas: 959
+  Valores faltantes: 91725890 (47.30%)
+
+PROBLEMAS DETECTADOS:
+  Códigos CASEN especiales (9, 98, 99):
+    - region: 13577 (6.71%)
+    - esc: 5705 (2.82%)
+    - edad: 2589 (1.28%)
+    - v1: 11 (0.01%)
+
+ESTADO FINAL:
+  Registros: 38674
+  Columnas: 11
+  Valores faltantes: 0 (0.00%)
+
+CAMBIOS:
+  Registros eliminados: 163557
+  Porcentaje retenido: 19.12%
+
+DECISIONES:
+  - Tipos de datos: str (folio, id), category (comuna, ten_viv, r1a), float/int (ingresos, conteos)
+  - Valores faltantes: imputación con mediana (numérico) / moda (categórico)
+  - Filtrado territorial: Región Metropolitana (código 13)
+  - Llaves primarias: eliminadas (no predictivas)

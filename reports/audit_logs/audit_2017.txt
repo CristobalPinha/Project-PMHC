@@ -1,0 +1,30 @@
+AUDIT LOG - CASEN 2017
+============================================================
+
+ESTADO INICIAL:
+  Registros: 216439
+  Columnas: 840
+  Valores faltantes: 82516840 (45.39%)
+
+PROBLEMAS DETECTADOS:
+  Códigos CASEN especiales (9, 98, 99):
+    - region: 15481 (7.15%)
+    - esc: 6720 (3.10%)
+    - edad: 2808 (1.30%)
+    - v1: 331 (0.15%)
+    - v2: 109 (0.05%)
+
+ESTADO FINAL:
+  Registros: 42601
+  Columnas: 11
+  Valores faltantes: 0 (0.00%)
+
+CAMBIOS:
+  Registros eliminados: 173838
+  Porcentaje retenido: 19.68%
+
+DECISIONES:
+  - Tipos de datos: str (folio, id), category (comuna, ten_viv, r1a), float/int (ingresos, conteos)
+  - Valores faltantes: imputación con mediana (numérico) / moda (categórico)
+  - Filtrado territorial: Región Metropolitana (código 13)
+  - Llaves primarias: eliminadas (no predictivas)

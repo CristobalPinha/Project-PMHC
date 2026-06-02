@@ -1,12 +1,62 @@
-# Byte-compiled / optimized / DLL files
+# ============================================================================
+# GITIGNORE - Project PMHC (Predictive Models Housing Crisis)
+# ============================================================================
+
+# 🚫 DATOS - Nunca versionados
+# ============================================================================
+# Raw Data (fuentes originales - CASEN .dta, CENSO, etc.)
+data/raw/**/*.dta
+data/raw/**/*.csv
+data/raw/**/*.xlsx
+casen_raw/
+censo_raw/
+datos_brutos/
+
+# Processed Data (CSVs limpios - Regenerables desde pipeline)
+data/processed/**/*.csv
+data/processed/**/*.pkl
+data/processed/**/*.parquet
+
+# Output (Predicciones, SHAP values, resultados)
+data/output/**/*.csv
+data/output/**/*.xlsx
+data/output/**/*.json
+
+# ============================================================================
+# 🤖 MODELOS - Nunca versionados (regenerables)
+# ============================================================================
+models/*.pkl
+models/*.pickle
+models/*.joblib
+models/*.h5
+models/*.pth
+models/*.pt
+models/*.onnx
+models/checkpoints/
+models/weights/
+
+# ============================================================================
+# 📊 GRÁFICOS Y REPORTES - Solo metadata
+# ============================================================================
+reports/figures/*.png
+reports/figures/*.jpg
+reports/figures/*.jpeg
+reports/figures/*.pdf
+reports/tables/*.xlsx
+reports/tables/*.csv
+.png
+.jpg
+*.pdf
+
+# NOTA: reports/audit_logs/*.txt SÍ se versionan (trazabilidad)
+
+# ============================================================================
+# 🐍 PYTHON - Standard
+# ============================================================================
 __pycache__/
 *.py[cod]
 *$py.class
-
-# C extensions
 *.so
-
-# Distribution / packaging
 .Python
 build/
 develop-eggs/
@@ -27,11 +77,63 @@ share/python-wheels/
 *.egg
 MANIFEST
 
-# PyInstaller
-*.manifest
-*.spec
+# ============================================================================
+# 📓 JUPYTER - Checkpoints e outputs
+# ============================================================================
+.ipynb_checkpoints
+*.ipynb_checkpoints
+.jupyter/
+*/.ipynb_checkpoints/*
+.jupyterlab-settings/
 
-# Unit test / coverage reports
+# ============================================================================
+# 🔧 AMBIENTES VIRTUALES
+# ============================================================================
+venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+.venv
+miniconda3/
+conda-env/
+.conda/
+
+# ============================================================================
+# 💾 IDE Y EDITORES
+# ============================================================================
+.vscode/
+.idea/
+*.sublime-project
+*.sublime-workspace
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+.project
+.pydevproject
+.settings/
+.classpath
+
+# ============================================================================
+# 🔐 SECRETOS Y CONFIGURACIÓN SENSITIVA
+# ============================================================================
+.env
+.env.local
+.env.*.local
+.env.production.local
+secrets.json
+config.ini
+credentials.json
+*.pem
+*.key
+*.p12
+*.pfx
+
+# ============================================================================
+# 🧪 TESTING Y COVERAGE
+# ============================================================================
 htmlcov/
 .tox/
 .nox/
@@ -45,52 +147,51 @@ coverage.xml
 .hypothesis/
 .pytest_cache/
 
-# Jupyter Notebook
-.ipynb_checkpoints
+# ============================================================================
+# 📦 DEPENDENCIAS
+# ============================================================================
+node_modules/
+npm-debug.log
+yarn-error.log
+package-lock.json
+.eggs/
 
-# IPython
-profile_default/
-ipython_config.py
-
-# pyenv
-.python-version
-
-# Environments
-.env
-.venv
-env/
-venv/
-ENV/
-env.bak/
-venv.bak/
-
-# IDEs
-.vscode/
-.idea/
+# ============================================================================
+# 🗑️ ARCHIVOS TEMPORALES
+# ============================================================================
+*.tmp
+*.temp
+*.bak
+*.backup
+*.log
+logs/
 *.swp
-*.swo
 *~
-.DS_Store
-
-# Data files
-data/raw/*
-!data/raw/.gitkeep
-data/processed/*
-!data/processed/.gitkeep
-data/output/*
-!data/output/.gitkeep
-models/*
-!models/.gitkeep
-
-# Large files
-*.pkl
-*.pickle
-*.joblib
-*.h5
-*.csv
-*.xlsx
-*.parquet
-
-# OS
+.~*
 .DS_Store
 Thumbs.db
+desktop.ini
+
+# ============================================================================
+# 🐳 DOCKER
+# ============================================================================
+.dockerignore
+docker-compose.override.yml
+
+# ============================================================================
+# 📁 CARPETAS LOCALES DE TRABAJO (usuario-específicas)
+# ============================================================================
+/scratch/
+/temp/
+/local/
+/working/
+
+# ============================================================================
+# EXCEPCIÓN: Mantener .gitkeep en carpetas vacías
+# ============================================================================
+# Esto permite que Git rastrée directorios vacíos
+!.gitkeep
+
+*.sav
+*.csv
+*.zip

@@ -1,0 +1,28 @@
+AUDIT LOG - CASEN 2024
+============================================================
+
+ESTADO INICIAL:
+  Registros: 218367
+  Columnas: 877
+  Valores faltantes: 88780577 (46.36%)
+
+PROBLEMAS DETECTADOS:
+  Códigos CASEN especiales (9, 98, 99):
+    - region: 14457 (6.62%)
+    - esc: 6150 (2.82%)
+    - edad: 2863 (1.31%)
+
+ESTADO FINAL:
+  Registros: 40658
+  Columnas: 11
+  Valores faltantes: 0 (0.00%)
+
+CAMBIOS:
+  Registros eliminados: 177709
+  Porcentaje retenido: 18.62%
+
+DECISIONES:
+  - Tipos de datos: str (folio, id), category (comuna, ten_viv, r1a), float/int (ingresos, conteos)
+  - Valores faltantes: imputación con mediana (numérico) / moda (categórico)
+  - Filtrado territorial: Región Metropolitana (código 13)
+  - Llaves primarias: eliminadas (no predictivas)
