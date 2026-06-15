@@ -23,7 +23,7 @@ data/output/**/*.xlsx
 data/output/**/*.json
 
 # ============================================================================
-# 🤖 MODELOS - Nunca versionados (regenerables)
+# MODELOS - Nunca versionados (regenerables)
 # ============================================================================
 models/*.pkl
 models/*.pickle
@@ -36,7 +36,7 @@ models/checkpoints/
 models/weights/
 
 # ============================================================================
-# 📊 GRÁFICOS Y REPORTES - Solo metadata
+# GRÁFICOS Y REPORTES - Solo metadata
 # ============================================================================
 reports/figures/*.png
 reports/figures/*.jpg
@@ -51,7 +51,7 @@ reports/tables/*.csv
 # NOTA: reports/audit_logs/*.txt SÍ se versionan (trazabilidad)
 
 # ============================================================================
-# 🐍 PYTHON - Standard
+# PYTHON - Standard
 # ============================================================================
 __pycache__/
 *.py[cod]
@@ -78,7 +78,7 @@ share/python-wheels/
 MANIFEST
 
 # ============================================================================
-# 📓 JUPYTER - Checkpoints e outputs
+# JUPYTER - Checkpoints e outputs
 # ============================================================================
 .ipynb_checkpoints
 *.ipynb_checkpoints
@@ -87,7 +87,7 @@ MANIFEST
 .jupyterlab-settings/
 
 # ============================================================================
-# 🔧 AMBIENTES VIRTUALES
+# AMBIENTES VIRTUALES
 # ============================================================================
 venv/
 env/
@@ -100,7 +100,7 @@ conda-env/
 .conda/
 
 # ============================================================================
-# 💾 IDE Y EDITORES
+# IDE Y EDITORES
 # ============================================================================
 .vscode/
 .idea/
@@ -117,7 +117,7 @@ Thumbs.db
 .classpath
 
 # ============================================================================
-# 🔐 SECRETOS Y CONFIGURACIÓN SENSITIVA
+# SECRETOS Y CONFIGURACIÓN SENSITIVA
 # ============================================================================
 .env
 .env.local
@@ -132,7 +132,7 @@ credentials.json
 *.pfx
 
 # ============================================================================
-# 🧪 TESTING Y COVERAGE
+# TESTING Y COVERAGE
 # ============================================================================
 htmlcov/
 .tox/
@@ -148,7 +148,7 @@ coverage.xml
 .pytest_cache/
 
 # ============================================================================
-# 📦 DEPENDENCIAS
+# DEPENDENCIAS
 # ============================================================================
 node_modules/
 npm-debug.log
@@ -157,7 +157,7 @@ package-lock.json
 .eggs/
 
 # ============================================================================
-# 🗑️ ARCHIVOS TEMPORALES
+# ARCHIVOS TEMPORALES
 # ============================================================================
 *.tmp
 *.temp
@@ -173,13 +173,13 @@ Thumbs.db
 desktop.ini
 
 # ============================================================================
-# 🐳 DOCKER
+# DOCKER
 # ============================================================================
 .dockerignore
 docker-compose.override.yml
 
 # ============================================================================
-# 📁 CARPETAS LOCALES DE TRABAJO (usuario-específicas)
+# CARPETAS LOCALES DE TRABAJO (usuario-específicas)
 # ============================================================================
 /scratch/
 /temp/
@@ -195,3 +195,9 @@ docker-compose.override.yml
 *.sav
 *.csv
 *.zip
+
+# ============================================================================
+# CLAUDE
+# ============================================================================
+
+.claude/
