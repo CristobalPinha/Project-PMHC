@@ -358,8 +358,8 @@ def derivar_comuna_desde_estrato(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def eliminar_llaves_primarias(df: pd.DataFrame) -> pd.DataFrame:
-    """Elimina folio, id_persona y estrato (no predictivos; comuna ya derivada)."""
-    columnas_a_eliminar = ['folio', 'id_persona', 'estrato']
+    """Elimina folio e id_persona (no predictivos)."""
+    columnas_a_eliminar = ['folio', 'id_persona']
     presentes = [col for col in columnas_a_eliminar if col in df.columns]
 
     if presentes:
