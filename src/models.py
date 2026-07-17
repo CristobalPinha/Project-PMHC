@@ -23,6 +23,25 @@ from sklearn.preprocessing import StandardScaler
 RANDOM_STATE = 42
 
 
+def construir_pipeline_lr(C: float = 0.1) -> Pipeline:
+    """Pipeline StandardScaler + Regresión Logística (class_weight='balanced').
+
+    Centraliza la construcción del pipeline para que ``entrenar_modelos`` y
+    la optimización de hiperparámetros en ``src.tuning`` compartan la misma
+    definición base (solo varía ``C``).
+    """
+    return Pipeline([
+        ("scaler", StandardScaler()),
+        ("clf", LogisticRegression(
+            penalty="l2",
+            C=C,
+            class_weight="balanced",
+            random_state=RANDOM_STATE,
+            max_iter=1000,
+        )),
+    ])
+
+
 def entrenar_modelos(X_train: pd.DataFrame, y_train: pd.Series) -> Dict[str, object]:
     """Entrena Random Forest y Regresión Logística (con escalado) sobre el train balanceado."""
     try:
@@ -35,16 +54,7 @@ def entrenar_modelos(X_train: pd.DataFrame, y_train: pd.Series) -> Dict[str, obj
         modelo_rf.fit(X_train, y_train)
         print("[OK] Random Forest entrenado")
 
-        modelo_lr = Pipeline([
-            ("scaler", StandardScaler()),
-            ("clf", LogisticRegression(
-                penalty="l2",
-                C=0.1,
-                class_weight="balanced",
-                random_state=RANDOM_STATE,
-                max_iter=1000,
-            )),
-        ])
+        modelo_lr = construir_pipeline_lr()
         modelo_lr.fit(X_train, y_train)
         print("[OK] Regresión Logística entrenada")
 
