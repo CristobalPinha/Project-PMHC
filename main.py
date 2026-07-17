@@ -8,6 +8,7 @@ guarda los dataframes resultantes en ``data/processed/``.
 import os
 from typing import Optional
 
+import joblib
 import pandas as pd
 
 from src.data_cleaning import (
@@ -15,8 +16,13 @@ from src.data_cleaning import (
     procesar_censo2024,
     procesar_pipeline_casen,
 )
+from src.explainability import calcular_shap
+from src.features import construir_matriz_ml
+from src.models import entrenar_modelos, evaluar_modelos
+from src.visualization import generar_graficos
 
 DIRECTORIO_PROCESADOS = "data/processed"
+DIRECTORIO_MODELOS = "models"
 
 
 def guardar_dataframe(df: Optional[pd.DataFrame], nombre_archivo: str) -> Optional[str]:
@@ -50,6 +56,24 @@ def main() -> None:
         guardar_dataframe(df_censo2024, "censo2024_rm_matrices_comunales.csv")
     except FileNotFoundError as error:
         print(f"[ERROR] {error}")
+
+    # --- Integración, modelado y explicabilidad -----------------------------
+    try:
+        X_train, X_val, X_test, y_train, y_val, y_test = construir_matriz_ml()
+
+        modelos = entrenar_modelos(X_train, y_train)
+        resultados = evaluar_modelos(modelos, X_test, y_test)
+
+        shap_values, _ = calcular_shap(modelos["random_forest"], X_test)
+        generar_graficos(resultados, shap_values, X_test, list(X_test.columns))
+
+        os.makedirs(DIRECTORIO_MODELOS, exist_ok=True)
+        joblib.dump(modelos["random_forest"], os.path.join(DIRECTORIO_MODELOS, "rf_model.joblib"))
+        joblib.dump(modelos["logistic_regression"], os.path.join(DIRECTORIO_MODELOS, "lr_model.joblib"))
+        print(f"[OK] Modelos guardados en: {DIRECTORIO_MODELOS}")
+
+    except FileNotFoundError as error:
+        print(f"[ERROR] No se pudo construir la matriz ML: {error}")
 
 
 if __name__ == "__main__":

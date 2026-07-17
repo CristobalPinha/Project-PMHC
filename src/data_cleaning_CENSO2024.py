@@ -110,7 +110,7 @@ def consolidar_csv(csv_files: List[Path], output_file: Path, skip_rows: int = 9)
     if consolidated_df is None:
         print(f"\nNo se pudo generar consolidado (sin datos válidos)")
         return
-    
+
     # Ordenar por código
     consolidated_df = consolidated_df.sort_values('Código').reset_index(drop=True)
     

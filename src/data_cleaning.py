@@ -155,6 +155,7 @@ COLUMNAS_UTILES: Dict[str, str] = {
     'folio': 'Llave de hogar',
     'id_persona': 'ID persona',
     'region': 'Código región territorial',
+    'estrato': 'Estrato (comuna-área-NSE), usado para derivar la comuna',
     'ten_viv': 'Condición de tenencia de la vivienda',
     'allega_int': 'Allegamiento interno',
     'allega_ext': 'Allegamiento externo',
@@ -172,6 +173,7 @@ TIPOS_DATOS: Dict[str, str] = {
     'folio': 'str',
     'id_persona': 'str',
     'region': 'Int64',
+    'estrato': 'Int64',
     'ten_viv': 'Int64',
     'allega_int': 'Int64',
     'allega_ext': 'Int64',
@@ -203,13 +205,13 @@ CASEN_VARS_CONTINUAS: List[str] = ['ytotcorh', 'esc', 'edad', 'allega_int', 'all
 
 
 def cargar_casen(ruta: str) -> Optional[pd.DataFrame]:
-    """Lee un archivo STATA (.dta) de CASEN."""
+    """Lee un archivo CSV (.csv) de CASEN."""
     if not os.path.exists(ruta):
         print(f"[ERROR] Archivo no encontrado: {ruta}")
         return None
 
     try:
-        df = pd.read_stata(ruta, convert_categoricals=False)
+        df = pd.read_csv(ruta)
         print(f"[OK] {os.path.basename(ruta)}: {df.shape}")
         return df
     except Exception as e:
@@ -331,9 +333,33 @@ def filtrar_region_metropolitana(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
+def derivar_comuna_desde_estrato(df: pd.DataFrame) -> pd.DataFrame:
+    """Deriva el código de comuna INE desde 'estrato' (comuna-área-NSE).
+
+    CASEN no publica la comuna de residencia de forma directa por secreto
+    estadístico, pero 'estrato' concatena comuna+área+NSE en un mismo código
+    (p.ej. 1320112 en 2022/2024, 131011 en 2017 -> el ancho de área/NSE
+    cambia entre oleadas). En todos los años los primeros 5 dígitos son el
+    código INE de comuna, por lo que truncar a 5 dígitos es estable entre
+    oleadas y fue validado contra las 52 comunas de la RM.
+    """
+    if 'estrato' not in df.columns:
+        return df
+
+    comuna = df['estrato'].astype('Int64').astype(str).str[:5].astype('Int64')
+    invalidos = ~comuna.isin(COMUNAS_RM)
+    if invalidos.sum() > 0:
+        print(f"[ADVERTENCIA] {invalidos.sum()} registros con comuna no reconocida derivada de 'estrato'.")
+
+    df['comuna'] = comuna
+    df['comuna_nombre'] = df['comuna'].map(COMUNAS_RM)
+    print(f"[OK] Comuna derivada desde 'estrato': {df['comuna'].nunique()} comunas únicas detectadas.")
+    return df
+
+
 def eliminar_llaves_primarias(df: pd.DataFrame) -> pd.DataFrame:
-    """Elimina folio e id_persona (no predictivos)."""
-    columnas_a_eliminar = ['folio', 'id_persona']
+    """Elimina folio, id_persona y estrato (no predictivos; comuna ya derivada)."""
+    columnas_a_eliminar = ['folio', 'id_persona', 'estrato']
     presentes = [col for col in columnas_a_eliminar if col in df.columns]
 
     if presentes:
@@ -370,7 +396,7 @@ def procesar_casen(ano: int, ruta_entrada: Optional[str] = None) -> Optional[pd.
     print(f"{'=' * 60}")
 
     if ruta_entrada is None:
-        ruta_entrada = f"data/raw/CASEN/{ano}/casen_{ano}.dta"
+        ruta_entrada = f"data/raw/CASEN/{ano}/casen_{ano}.csv"
 
     df = cargar_casen(ruta_entrada)
     if df is None:
@@ -390,6 +416,7 @@ def procesar_casen(ano: int, ruta_entrada: Optional[str] = None) -> Optional[pd.
     df = validar_coherencia_logica_casen(df)
 
     df = filtrar_region_metropolitana(df)
+    df = derivar_comuna_desde_estrato(df)
     df = eliminar_llaves_primarias(df)
 
     diagnosticar_dataframe(df, etapa="final")
