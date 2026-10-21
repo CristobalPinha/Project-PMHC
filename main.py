@@ -2,7 +2,9 @@
 
 Ejecuta el flujo de limpieza reformulado (``src.data_cleaning``) para las
 tres fuentes de datos del proyecto -CASEN, Censo 2017 y Censo 2024- y
-guarda los dataframes resultantes en ``data/processed/``.
+guarda los dataframes resultantes en ``data/processed/``. Luego entrena y
+evalúa los modelos y, como último paso (Fase 5), agrega el riesgo por comuna
+y año y construye el dashboard autocontenido en ``dashboard/dist/``.
 """
 
 import os
@@ -11,6 +13,8 @@ from typing import Optional
 import joblib
 import pandas as pd
 
+from dashboard.build import construir as construir_dashboard
+from src.agregacion_comunal import main as agregar_riesgo_comunal
 from src.data_cleaning import (
     procesar_censo2017,
     procesar_censo2024,
@@ -74,6 +78,14 @@ def main() -> None:
 
     except FileNotFoundError as error:
         print(f"[ERROR] No se pudo construir la matriz ML: {error}")
+        return
+
+    # --- Fase 5: riesgo comunal y dashboard -----------------------------------
+    try:
+        agregar_riesgo_comunal()
+        construir_dashboard()
+    except FileNotFoundError as error:
+        print(f"[ERROR] No se pudo generar el dashboard: {error}")
 
 
 if __name__ == "__main__":

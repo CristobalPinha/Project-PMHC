@@ -1,0 +1,39 @@
+/* Base: reset, tipografía y grilla principal. */
+* { box-sizing: border-box; }
+html, body { background: var(--surface-0); }
+body {
+  margin: 0;
+  background: var(--surface-0);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  padding: 20px 20px 40px;
+}
+.wrap { max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+
+h1, h2, h3 { font-family: var(--font-serif); margin: 0; text-wrap: balance; }
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+.layout {
+  display: grid;
+  grid-template-columns: 240px minmax(0, 1fr) 300px;
+  gap: 16px;
+  align-items: start;
+}
+.columna { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+@media (max-width: 960px) {
+  .layout { grid-template-columns: 1fr; }
+}
+
+.panel {
+  background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px;
+  padding: 16px; box-shadow: var(--shadow);
+}
+.panel h3 {
+  font-size: .8rem; text-transform: uppercase; letter-spacing: .07em; font-weight: 600;
+  color: var(--text-secondary); margin-bottom: 12px; font-family: var(--font-sans);
+}
+
+@media (max-width: 520px) {
+  body { padding: 14px 14px 32px; }
+  .titleblock h1 { font-size: 1.4rem; }
+}

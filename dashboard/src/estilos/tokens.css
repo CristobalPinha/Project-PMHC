@@ -1,0 +1,69 @@
+/* Tokens de diseño: superficies, texto, acento y niveles de riesgo.
+   Modo claro por defecto; el oscuro se activa por preferencia del sistema
+   (salvo data-theme="light") o forzado con data-theme="dark". */
+:root {
+  color-scheme: light;
+  --surface-0: #f2f3f5;
+  --surface-1: #ffffff;
+  --surface-2: #e7e9ed;
+  --text-primary: #14181f;
+  --text-secondary: #545c68;
+  --text-muted: #838b96;
+  --border: #d8dce2;
+  --border-strong: #b7bfc9;
+  --accent: #8f6110;
+  --accent-strong: #6f4c0c;
+  --accent-soft: #f1e4cf;
+  --shadow: 0 1px 2px rgba(20,24,31,.06), 0 8px 20px rgba(20,24,31,.06);
+
+  /* Niveles de riesgo (cuartiles por año). Una sola fuente para mapa, chips y barras. */
+  --nivel-bajo: #0ca30c;
+  --nivel-medio: #fab219;
+  --nivel-alto: #ec835a;
+  --nivel-critico: #d03b3b;
+  --nivel-sin-dato: #b7bfc9;
+  --nivel-bajo-texto: #0b1a0b;
+  --nivel-medio-texto: #241a02;
+  --nivel-alto-texto: #2a1206;
+  --nivel-critico-texto: #ffffff;
+
+  --font-sans: "IBM Plex Sans", -apple-system, "Segoe UI", sans-serif;
+  --font-serif: "Source Serif 4", Georgia, serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --surface-0: #15171b;
+    --surface-1: #1c1f24;
+    --surface-2: #262a31;
+    --text-primary: #eef0f3;
+    --text-secondary: #b6bec9;
+    --text-muted: #8790a0;
+    --border: #30343c;
+    --border-strong: #454b56;
+    --accent: #dda141;
+    --accent-strong: #efb965;
+    --accent-soft: #362b18;
+    --shadow: 0 1px 2px rgba(0,0,0,.5), 0 10px 24px rgba(0,0,0,.4);
+    --nivel-sin-dato: #454b56;
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --surface-0: #15171b;
+  --surface-1: #1c1f24;
+  --surface-2: #262a31;
+  --text-primary: #eef0f3;
+  --text-secondary: #b6bec9;
+  --text-muted: #8790a0;
+  --border: #30343c;
+  --border-strong: #454b56;
+  --accent: #dda141;
+  --accent-strong: #efb965;
+  --accent-soft: #362b18;
+  --shadow: 0 1px 2px rgba(0,0,0,.5), 0 10px 24px rgba(0,0,0,.4);
+  --nivel-sin-dato: #454b56;
+}

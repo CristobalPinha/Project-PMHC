@@ -1,0 +1,195 @@
+/* Componentes del dashboard. El rediseño visual (Agente 2) parte desde aquí. */
+
+/* --- encabezado y aviso --- */
+header.top {
+  display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between;
+  gap: 16px; padding-bottom: 4px;
+}
+.titleblock h1 { font-size: 1.7rem; font-weight: 600; letter-spacing: -0.01em; }
+.titleblock .kicker {
+  font-size: .72rem; text-transform: uppercase; letter-spacing: .09em;
+  color: var(--accent-strong); font-weight: 600; margin-bottom: 6px; display: block;
+}
+.titleblock p { margin: 6px 0 0; color: var(--text-secondary); font-size: .92rem; max-width: 56ch; line-height: 1.5; }
+
+.badge-proto {
+  display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+  background: var(--accent-soft); color: var(--accent-strong); border: 1px solid var(--accent);
+  padding: 6px 12px; border-radius: 999px; font-size: .74rem; font-weight: 600;
+  letter-spacing: .03em; text-transform: uppercase;
+}
+.badge-proto .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent-strong); }
+
+.banner {
+  background: var(--surface-1); border: 1px solid var(--border); border-left: 3px solid var(--accent);
+  border-radius: 8px; padding: 12px 16px; font-size: .86rem; color: var(--text-secondary); line-height: 1.55;
+}
+.banner strong { color: var(--text-primary); }
+
+/* --- estados globales --- */
+.estado-error {
+  background: var(--surface-1); border: 1px solid var(--nivel-critico); border-radius: 10px;
+  padding: 20px; color: var(--text-primary); line-height: 1.55; max-width: 64ch;
+}
+.estado-error h2 { font-size: 1.1rem; margin-bottom: 6px; }
+.estado-error p { margin: 0; color: var(--text-secondary); font-size: .9rem; }
+.estado-error code { font-family: var(--font-mono); font-size: .85em; }
+.avisos-datos { font-size: .78rem; color: var(--text-secondary); margin: 0; padding-left: 18px; }
+
+/* --- niveles (una regla por nivel, usada por mapa, chips y barras) --- */
+[data-nivel="bajo"]    { --nivel-color: var(--nivel-bajo);    --nivel-texto: var(--nivel-bajo-texto); }
+[data-nivel="medio"]   { --nivel-color: var(--nivel-medio);   --nivel-texto: var(--nivel-medio-texto); }
+[data-nivel="alto"]    { --nivel-color: var(--nivel-alto);    --nivel-texto: var(--nivel-alto-texto); }
+[data-nivel="critico"] { --nivel-color: var(--nivel-critico); --nivel-texto: var(--nivel-critico-texto); }
+[data-nivel="sin-dato"]{ --nivel-color: var(--nivel-sin-dato); --nivel-texto: var(--text-primary); }
+
+/* --- selector de año --- */
+.year-toggle { display: flex; flex-direction: column; gap: 6px; }
+.year-btn {
+  display: flex; justify-content: space-between; align-items: baseline;
+  border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary);
+  padding: 9px 12px; border-radius: 7px; cursor: pointer; font-size: .92rem;
+  font-family: inherit; transition: background .15s, border-color .15s, color .15s;
+}
+.year-btn .avg { font-size: .78rem; color: var(--text-muted); }
+.year-btn:hover { border-color: var(--border-strong); }
+.year-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.year-btn.active .avg { color: rgba(255,255,255,.85); }
+
+/* --- leyenda --- */
+.legend-steps { display: flex; gap: 3px; }
+.legend-step {
+  flex: 1; height: 12px; border-radius: 3px; border: 1px solid var(--border); background: var(--nivel-color);
+}
+.legend-step:first-child { border-radius: 4px 3px 3px 4px; }
+.legend-step:last-child { border-radius: 3px 4px 4px 3px; }
+.legend-labels { display: flex; justify-content: space-between; font-size: .72rem; color: var(--text-muted); margin-top: 5px; }
+
+.trend-mini { margin-top: 4px; }
+.trend-mini svg { display: block; width: 100%; height: auto; overflow: visible; }
+
+.tier-list { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
+.tier-row { display: flex; align-items: center; gap: 8px; font-size: .78rem; color: var(--text-secondary); }
+.chip {
+  font-size: .68rem; font-weight: 600; padding: 2px 8px; border-radius: 999px;
+  letter-spacing: .02em; white-space: nowrap;
+  background: var(--nivel-color); color: var(--nivel-texto);
+}
+
+/* --- mapa --- */
+.map-panel { padding: 0; overflow: hidden; position: relative; }
+.map-head {
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  padding: 14px 18px 0;
+}
+.map-head h3 { margin: 0; }
+.map-stat { text-align: right; }
+.map-stat .val { font-size: 1.3rem; font-weight: 600; }
+.map-stat .lbl { font-size: .7rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: .06em; }
+#svgHost { width: 100%; display: block; padding: 6px 10px 14px; }
+#svgHost svg { width: 100%; height: auto; display: block; }
+.comuna-path {
+  fill: var(--nivel-color, var(--nivel-sin-dato));
+  stroke: var(--surface-1); stroke-width: 1; cursor: pointer; transition: fill .25s ease;
+}
+.comuna-path:hover, .comuna-path.pinned { stroke: var(--accent); stroke-width: 2.25; }
+
+.tooltip {
+  position: fixed; pointer-events: none; z-index: 40;
+  background: var(--text-primary); color: var(--surface-1);
+  border-radius: 8px; padding: 8px 11px; font-size: .78rem; line-height: 1.45;
+  box-shadow: var(--shadow); max-width: 240px; opacity: 0; transform: translate(-50%, calc(-100% - 10px));
+  transition: opacity .1s ease;
+}
+.tooltip.show { opacity: 1; }
+.tooltip .t-name { font-weight: 600; font-size: .82rem; margin-bottom: 2px; }
+.tooltip .t-delta { opacity: .78; font-size: .72rem; margin-top: 2px; }
+
+/* --- ranking --- */
+.rank-row {
+  display: grid; grid-template-columns: 18px 1fr auto; gap: 8px; align-items: center;
+  padding: 6px 0; border-bottom: 1px solid var(--border);
+}
+.rank-row:last-child { border-bottom: none; }
+.rank-num { font-size: .72rem; color: var(--text-muted); }
+.rank-name-row { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.rank-name { font-size: .84rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rank-bar-track { height: 5px; background: var(--surface-2); border-radius: 3px; margin-top: 4px; overflow: hidden; }
+.rank-bar-fill { height: 100%; background: var(--nivel-color, var(--nivel-critico)); border-radius: 3px; }
+.rank-val { font-size: .82rem; font-weight: 600; text-align: right; }
+
+/* --- detalle de comuna --- */
+.detail-empty { font-size: .82rem; color: var(--text-muted); line-height: 1.5; margin: 0; }
+.detail-card .d-name { font-size: 1.05rem; font-weight: 600; font-family: var(--font-serif); margin-bottom: 2px; }
+.detail-card .d-cod { font-size: .72rem; color: var(--text-muted); margin-bottom: 10px; }
+.detail-years { display: flex; flex-direction: column; gap: 6px; }
+.detail-year-row { display: flex; align-items: center; justify-content: space-between; font-size: .82rem; }
+.detail-year-row .yr { color: var(--text-secondary); }
+.detail-year-row .yv { font-weight: 600; }
+.detail-year-row .rank-bar-track { flex: 1; margin: 0 10px; }
+.detail-obs { font-size: .72rem; color: var(--text-muted); text-align: right; margin: -2px 0 4px; line-height: 1.4; }
+.detail-legend { font-size: .72rem; color: var(--text-muted); margin: -6px 0 10px; }
+.marca-precision {
+  display: inline-block; font-size: .68rem; font-weight: 600; color: var(--accent-strong);
+  border: 1px solid var(--accent); border-radius: 4px; padding: 0 4px; margin-left: 4px;
+}
+
+/* --- asistente --- */
+.assistant-panel { display: flex; flex-direction: column; gap: 12px; }
+.assistant-sub { margin: 2px 0 0; font-size: .8rem; color: var(--text-muted); max-width: 64ch; line-height: 1.5; }
+
+.chat-log {
+  background: var(--surface-0); border: 1px solid var(--border); border-radius: 8px;
+  padding: 12px 14px; display: flex; flex-direction: column; gap: 10px;
+  max-height: 340px; overflow-y: auto;
+}
+.chat-msg { display: flex; flex-direction: column; gap: 3px; max-width: 88%; }
+.chat-msg.user { align-self: flex-end; align-items: flex-end; }
+.chat-msg.assistant { align-self: flex-start; align-items: flex-start; }
+.chat-bubble {
+  font-size: .87rem; line-height: 1.55; padding: 8px 12px; border-radius: 10px; white-space: pre-wrap;
+}
+.chat-msg.user .chat-bubble { background: var(--accent); color: #fff; border-bottom-right-radius: 3px; }
+.chat-msg.assistant .chat-bubble { background: var(--surface-2); color: var(--text-primary); border-bottom-left-radius: 3px; }
+.chat-msg.assistant .chat-bubble.thinking { color: var(--text-muted); font-style: italic; }
+.chat-msg.error .chat-bubble { background: transparent; border: 1px dashed var(--nivel-critico); color: var(--text-secondary); }
+
+.chat-suggestions { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip-btn {
+  font-family: inherit; font-size: .76rem; padding: 5px 11px; border-radius: 999px;
+  border: 1px solid var(--border); background: var(--surface-0); color: var(--text-secondary);
+  cursor: pointer; transition: background .15s, border-color .15s;
+}
+.chip-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--text-primary); }
+.chip-btn:disabled { opacity: .45; cursor: default; }
+
+.chat-input-row { display: flex; gap: 8px; }
+.chat-input {
+  flex: 1; min-width: 0; font-family: inherit; font-size: .87rem; padding: 10px 12px;
+  border-radius: 7px; border: 1px solid var(--border); background: var(--surface-0); color: var(--text-primary);
+}
+.chat-input:focus { outline: none; border-color: var(--accent); }
+.chat-input:disabled { opacity: .6; }
+
+.ask-btn {
+  flex-shrink: 0; background: var(--accent); color: #fff; border: none; border-radius: 7px;
+  padding: 10px 16px; font-size: .86rem; font-weight: 600; cursor: pointer; font-family: inherit;
+  transition: background .15s, opacity .15s; white-space: nowrap;
+}
+.ask-btn:hover:not(:disabled) { background: var(--accent-strong); }
+.ask-btn:disabled { opacity: .45; cursor: default; }
+.ask-btn.stop { background: var(--nivel-critico); }
+
+.assistant-sources {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 7px; font-size: .74rem; color: var(--text-muted);
+}
+.src-label { margin-right: 2px; }
+.src-chip {
+  border: 1px solid var(--border); border-radius: 999px; padding: 3px 10px; color: var(--text-secondary);
+  background: var(--surface-0); white-space: nowrap;
+}
+
+footer {
+  font-size: .74rem; color: var(--text-muted); text-align: center; padding-top: 6px; line-height: 1.6;
+}
+footer a { color: var(--text-secondary); }

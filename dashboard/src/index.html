@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PMHC · Riesgo comunal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,500;8..60,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/*@@ESTILOS@@*/
+</style>
+</head>
+<body>
+<!--
+  Plantilla del dashboard PMHC. No se abre directamente: dashboard/build.py
+  reemplaza los marcadores /*@@...@@*/ por estilos, datos y scripts, y escribe
+  un único HTML autocontenido en dashboard/dist/.
+-->
+<div class="wrap">
+
+  <header class="top">
+    <div class="titleblock">
+      <span class="kicker">Fase 5 &middot; Trabajo de Título II &middot; PMHC</span>
+      <h1>Riesgo de hacinamiento crítico por comuna</h1>
+      <p>Riesgo predicho por el modelo Random Forest para las comunas de la Región Metropolitana en cada corte CASEN, junto a la tasa observada en la encuesta.</p>
+    </div>
+    <span class="badge-proto"><span class="dot"></span>En desarrollo · datos del modelo</span>
+  </header>
+
+  <div class="banner">
+    <strong>Cómo leer las cifras.</strong> El <strong>riesgo predicho</strong> es la probabilidad promedio de vivir en un hogar con hacinamiento crítico que el Random Forest asigna a las personas encuestadas de cada comuna, calculada fuera de muestra (validación cruzada de 5 folds) y calibrada a la prevalencia real. La <strong>tasa observada</strong> es la proporción real en CASEN, con su intervalo de confianza de 95%. Las cifras corresponden a personas sin factor de expansión, por lo que son indicativas a nivel comunal; las comunas marcadas con <span class="marca-precision">n bajo</span> tienen pocas personas encuestadas y mayor incertidumbre.
+  </div>
+
+  <main id="app" class="layout" aria-busy="true">
+
+    <!-- izquierda: controles -->
+    <div class="columna">
+      <section class="panel">
+        <h3>Corte temporal</h3>
+        <div class="year-toggle" id="yearToggle"></div>
+      </section>
+
+      <section class="panel">
+        <h3>Escala de riesgo</h3>
+        <div class="legend-steps">
+          <span class="legend-step" data-nivel="bajo"></span>
+          <span class="legend-step" data-nivel="medio"></span>
+          <span class="legend-step" data-nivel="alto"></span>
+          <span class="legend-step" data-nivel="critico"></span>
+        </div>
+        <div class="legend-labels"><span>Menor</span><span>Mayor</span></div>
+        <div class="tier-list">
+          <div class="tier-row"><span class="chip" data-nivel="bajo">Bajo</span> 1er cuartil de la RM</div>
+          <div class="tier-row"><span class="chip" data-nivel="medio">Medio</span> 2do cuartil</div>
+          <div class="tier-row"><span class="chip" data-nivel="alto">Alto</span> 3er cuartil</div>
+          <div class="tier-row"><span class="chip" data-nivel="critico">Crítico</span> 4to cuartil</div>
+          <div class="tier-row"><span class="chip" data-nivel="sin-dato">Sin dato</span> sin encuestados ese año</div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h3>Promedio RM &middot; evolución</h3>
+        <div class="trend-mini" id="trendMini"></div>
+      </section>
+    </div>
+
+    <!-- centro: mapa y asistente -->
+    <div class="columna">
+      <section class="panel map-panel">
+        <div class="map-head">
+          <h3 id="mapTitle">Región Metropolitana</h3>
+          <div class="map-stat">
+            <div class="val mono" id="mapAvgVal">&mdash;</div>
+            <div class="lbl">riesgo predicho RM</div>
+          </div>
+        </div>
+        <div id="svgHost"></div>
+      </section>
+
+      <section class="panel assistant-panel" id="asistente">
+        <div>
+          <h3 style="margin-bottom:2px;">Asistente del dashboard</h3>
+          <p class="assistant-sub">Minichat para preguntar qué significa cada parte del mapa y del panel (colores, cuartiles, ranking, metodología) y para comentar la comuna seleccionada. Usa los datos del propio dashboard; no consulta portales oficiales en vivo.</p>
+        </div>
+
+        <div class="chat-log" id="chatLog" aria-live="polite">
+          <p class="detail-empty" id="chatEmpty">Pregúntale algo sobre este dashboard: qué significa un color, cómo se arma el ranking, de dónde salen los datos, o qué pasa con la comuna seleccionada.</p>
+        </div>
+
+        <div class="chat-suggestions" id="chatSuggestions">
+          <button type="button" class="chip-btn" data-q="¿Qué significa cada color del mapa?">¿Qué significa cada color?</button>
+          <button type="button" class="chip-btn" data-q="¿Cómo se calcula el ranking y los cuartiles?">¿Cómo se calcula el ranking?</button>
+          <button type="button" class="chip-btn" data-q="¿De dónde salen los datos de la comuna seleccionada?">¿De dónde salen los datos?</button>
+          <button type="button" class="chip-btn" data-q="¿Qué es el Plan de Emergencia Habitacional y cómo se relaciona con esta comuna?">Plan de Emergencia Habitacional</button>
+        </div>
+
+        <form class="chat-input-row" id="chatForm">
+          <input type="text" id="chatInput" class="chat-input" placeholder="Escribe tu pregunta sobre el dashboard…" autocomplete="off" maxlength="400" aria-label="Pregunta para el asistente" disabled>
+          <button type="submit" class="ask-btn" id="chatSend" disabled>Enviar</button>
+        </form>
+
+        <div class="assistant-sources">
+          <span class="src-label">Fuentes oficiales a conectar en la versión final:</span>
+          <span class="src-chip">Geoportal Open Data MINVU</span>
+          <span class="src-chip">Portal IPT</span>
+          <span class="src-chip">SINIM &middot; SUBDERE</span>
+          <span class="src-chip">Centro de Estudios MINVU</span>
+          <span class="src-chip">Plan de Emergencia Habitacional</span>
+        </div>
+      </section>
+    </div>
+
+    <!-- derecha: ranking y detalle -->
+    <div class="columna">
+      <section class="panel">
+        <h3>Mayor riesgo &middot; <span id="rankYearLabel"></span></h3>
+        <div id="rankList"></div>
+      </section>
+
+      <section class="panel">
+        <h3>Comuna seleccionada</h3>
+        <div id="detailHost" aria-live="polite"></div>
+      </section>
+    </div>
+
+  </main>
+
+  <footer>
+    Límites comunales: dataset público de comunas de Chile (región 13), simplificado para esta vista. Datos: CASEN integrada con Censo 2017; predicciones generadas con src/agregacion_comunal.py y exportadas con src/exportar_dashboard.py (pipeline PMHC). <span id="metaGenerado"></span>
+  </footer>
+
+</div>
+
+<div class="tooltip" id="tooltip" role="tooltip"></div>
+
+<script id="pmhc-datos" type="application/json">/*@@DATOS@@*/</script>
+<script>
+/*@@SCRIPTS@@*/
+</script>
+</body>
+</html>
