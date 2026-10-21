@@ -1,69 +1,116 @@
-/* Tokens de diseño: superficies, texto, acento y niveles de riesgo.
-   Modo claro por defecto; el oscuro se activa por preferencia del sistema
-   (salvo data-theme="light") o forzado con data-theme="dark". */
+/* Tokens de diseño del dashboard PMHC.
+   Neutros con un leve tinte cálido, acento azul del informe (#2E5FA3) para la
+   interacción y una escala de calor de 4 niveles para los datos, validada con
+   validate_palette.js (--ordinal): luminosidad monótona y paso extremo >= 2:1
+   contra la superficie. El modo oscuro tiene sus propios pasos (el ancla se
+   invierte: el nivel bajo se funde con el fondo y el crítico destaca); no es
+   una inversión automática. */
 :root {
   color-scheme: light;
-  --surface-0: #f2f3f5;
-  --surface-1: #ffffff;
-  --surface-2: #e7e9ed;
-  --text-primary: #14181f;
-  --text-secondary: #545c68;
-  --text-muted: #838b96;
-  --border: #d8dce2;
-  --border-strong: #b7bfc9;
-  --accent: #8f6110;
-  --accent-strong: #6f4c0c;
-  --accent-soft: #f1e4cf;
-  --shadow: 0 1px 2px rgba(20,24,31,.06), 0 8px 20px rgba(20,24,31,.06);
 
-  /* Niveles de riesgo (cuartiles por año). Una sola fuente para mapa, chips y barras. */
-  --nivel-bajo: #0ca30c;
-  --nivel-medio: #fab219;
-  --nivel-alto: #ec835a;
-  --nivel-critico: #d03b3b;
-  --nivel-sin-dato: #b7bfc9;
-  --nivel-bajo-texto: #0b1a0b;
-  --nivel-medio-texto: #241a02;
-  --nivel-alto-texto: #2a1206;
+  /* superficies y tinta */
+  --pagina: #f5f5f2;
+  --superficie: #fdfdfc;
+  --superficie-2: #efeeea;
+  --linea: #e2e1dc;
+  --linea-fuerte: #c9c8c1;
+  --texto: #16181b;
+  --texto-2: #4d5158;
+  --texto-3: #686c73;
+
+  /* interacción */
+  --acento: #2e5fa3;
+  --acento-fuerte: #1f4a85;
+  --acento-suave: #e4ecf7;
+  --foco: #2e5fa3;
+
+  /* niveles de riesgo (bajo -> crítico) y su texto legible encima */
+  --nivel-bajo: #eea434;
+  --nivel-medio: #e46a26;
+  --nivel-alto: #c8301f;
+  --nivel-critico: #8c0a1c;
+  --nivel-sin-dato: #d6d5cf;
+  --nivel-bajo-texto: #16181b;
+  --nivel-medio-texto: #16181b;
+  --nivel-alto-texto: #ffffff;
   --nivel-critico-texto: #ffffff;
+  --nivel-sin-dato-texto: #16181b;
 
-  --font-sans: "IBM Plex Sans", -apple-system, "Segoe UI", sans-serif;
-  --font-serif: "Source Serif 4", Georgia, serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+  /* series de los gráficos (paleta categórica de referencia, slots 1 y 2) */
+  --serie-1: #2a78d6;
+  --serie-2: #eb6834;
+
+  /* tipografía */
+  --fuente: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --fuente-mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", monospace;
+
+  /* espaciado (base 4px) y forma */
+  --e-1: 0.25rem;
+  --e-2: 0.5rem;
+  --e-3: 0.75rem;
+  --e-4: 1rem;
+  --e-5: 1.5rem;
+  --e-6: 2rem;
+  --e-7: 3rem;
+  --radio: 6px;
+  --radio-control: 5px;
+  --duracion: 160ms;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --surface-0: #15171b;
-    --surface-1: #1c1f24;
-    --surface-2: #262a31;
-    --text-primary: #eef0f3;
-    --text-secondary: #b6bec9;
-    --text-muted: #8790a0;
-    --border: #30343c;
-    --border-strong: #454b56;
-    --accent: #dda141;
-    --accent-strong: #efb965;
-    --accent-soft: #362b18;
-    --shadow: 0 1px 2px rgba(0,0,0,.5), 0 10px 24px rgba(0,0,0,.4);
-    --nivel-sin-dato: #454b56;
+    --pagina: #111315;
+    --superficie: #181a1d;
+    --superficie-2: #212429;
+    --linea: #2b2e33;
+    --linea-fuerte: #3d4148;
+    --texto: #ecebe7;
+    --texto-2: #b3b5b9;
+    --texto-3: #8e9197;
+    --acento: #8fb1e8;
+    --acento-fuerte: #b3cbf1;
+    --acento-suave: #1f2c40;
+    --foco: #8fb1e8;
+    --nivel-bajo: #7a3f24;
+    --nivel-medio: #b44e28;
+    --nivel-alto: #e86a32;
+    --nivel-critico: #ffa766;
+    --nivel-sin-dato: #3a3d42;
+    --nivel-bajo-texto: #ffffff;
+    --nivel-medio-texto: #ffffff;
+    --nivel-alto-texto: #16181b;
+    --nivel-critico-texto: #16181b;
+    --nivel-sin-dato-texto: #ecebe7;
+    --serie-1: #3987e5;
+    --serie-2: #d95926;
   }
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --surface-0: #15171b;
-  --surface-1: #1c1f24;
-  --surface-2: #262a31;
-  --text-primary: #eef0f3;
-  --text-secondary: #b6bec9;
-  --text-muted: #8790a0;
-  --border: #30343c;
-  --border-strong: #454b56;
-  --accent: #dda141;
-  --accent-strong: #efb965;
-  --accent-soft: #362b18;
-  --shadow: 0 1px 2px rgba(0,0,0,.5), 0 10px 24px rgba(0,0,0,.4);
-  --nivel-sin-dato: #454b56;
+  --pagina: #111315;
+  --superficie: #181a1d;
+  --superficie-2: #212429;
+  --linea: #2b2e33;
+  --linea-fuerte: #3d4148;
+  --texto: #ecebe7;
+  --texto-2: #b3b5b9;
+  --texto-3: #8e9197;
+  --acento: #8fb1e8;
+  --acento-fuerte: #b3cbf1;
+  --acento-suave: #1f2c40;
+  --foco: #8fb1e8;
+  --nivel-bajo: #7a3f24;
+  --nivel-medio: #b44e28;
+  --nivel-alto: #e86a32;
+  --nivel-critico: #ffa766;
+  --nivel-sin-dato: #3a3d42;
+  --nivel-bajo-texto: #ffffff;
+  --nivel-medio-texto: #ffffff;
+  --nivel-alto-texto: #16181b;
+  --nivel-critico-texto: #16181b;
+  --nivel-sin-dato-texto: #ecebe7;
+  --serie-1: #3987e5;
+  --serie-2: #d95926;
 }

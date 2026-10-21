@@ -17,7 +17,8 @@
     upstream_error: 'Hubo un problema de conexión con Claude. Intenta de nuevo.',
   };
 
-  function crear({ raiz, modelo, estado, nivel }) {
+  function crear({ raiz, modelo, estado, clasificador }) {
+    const nivel = (valor, anio) => clasificador.nivel(valor, anio, estado.get().escala);
     const f = PMHC.formato;
     const el = id => raiz.querySelector('#' + id);
     const log = el('chatLog'), vacio = el('chatEmpty'), form = el('chatForm');
@@ -59,10 +60,12 @@ TU ÚNICO TEMA es explicar este dashboard: qué muestra el mapa, cómo se calcul
 
 CÓMO FUNCIONA EL DASHBOARD (para explicar correctamente cada parte si preguntan):
 - Mapa central: coropletas de las ${modelo.comunas.length} comunas de la RM, coloreadas según su nivel de riesgo de hacinamiento crítico (más de 2,5 personas por dormitorio).
-- Selector de año (columna izquierda): alterna entre ${modelo.anios.join(', ')}.
-- Escala de riesgo: 4 colores fijos según el cuartil de la distribución regional de ESE año: verde "Bajo" (1er cuartil), amarillo "Medio" (2do), naranjo "Alto" (3ro), rojo "Crítico" (4to cuartil, mayor riesgo).
-- Panel de ranking (columna derecha): comunas con mayor riesgo del año seleccionado.
-- Panel "Comuna seleccionada": evolución ${periodo} de la comuna en la que se hizo clic, con la tasa observada y su intervalo de confianza de 95%.
+- Filtros sobre el mapa: año (${modelo.anios.join(', ')}) y escala de color.
+- Niveles de riesgo: 4 colores de una escala de calor, de amarillo ámbar "Bajo" a rojo oscuro "Crítico" (en modo oscuro, de café a naranjo claro), por cuartil. Con la escala "Relativa al año" los cuartiles son de las comunas en ese año (una comuna puede cambiar de nivel aunque su valor no cambie); con "Fija entre años" los cortes son de los tres años juntos y el color solo cambia si cambia el valor. Escala activa ahora: ${estado.get().escala === 'fija' ? 'fija entre años' : 'relativa al año'}.
+- Indicadores: riesgo predicho y tasa observada de la RM, correlación entre comunas y personas encuestadas.
+- Tabla de todas las comunas: ordenable por nombre, riesgo predicho o tasa observada.
+- Panel "Comuna seleccionada": evolución ${periodo} de la comuna elegida, con la tasa observada y su intervalo de confianza de 95%.
+- Gráficos: evolución regional (predicho y observado) y dispersión predicho frente a observado por comuna.
 - DATOS: el color y el ranking usan el RIESGO PREDICHO: probabilidad promedio que el modelo Random Forest (entrenado con CASEN integrada con Censo 2017) asigna a las personas encuestadas de la comuna, calculada fuera de muestra con validación cruzada de 5 folds y calibrada a la prevalencia real. La TASA OBSERVADA es la proporción real de personas en hogares con hacinamiento crítico en CASEN. Limitaciones que debes mencionar cuando corresponda: son personas sin factor de expansión (cifras indicativas, no estimaciones oficiales comunales), las comunas con menos de ${modelo.meta.n_minimo_confiable} personas encuestadas se marcan con "n bajo" y tienen mayor incertidumbre, el intervalo de confianza no corrige por el diseño muestral de CASEN (la incertidumbre real es mayor), y el modelo no usa el año como variable, por lo que tiende a suavizar la tendencia temporal respecto de lo observado.
 
 COMUNA ACTUALMENTE ENFOCADA EN EL DASHBOARD (usa estos datos si preguntan por "esta comuna" o por su nombre):

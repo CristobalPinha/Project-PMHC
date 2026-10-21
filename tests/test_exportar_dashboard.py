@@ -114,7 +114,25 @@ def test_ensamblar_incrusta_todo_y_escapa_cierres_de_script():
         assert marca not in html
     bloque = re.search(r'<script id="pmhc-datos" type="application/json">(.*?)</script>', html, re.S).group(1)
     assert json.loads(bloque)["comunas"][0]["nombre"] == "</script><b>"
-    assert "PMHC.datos" in html and "--surface-0" in html
+    assert "PMHC.datos" in html and "--superficie" in html
+
+
+def test_fuentes_incrustadas_sin_dependencias_externas():
+    contrato = construir_contrato(_agg([(13101, 2017, 300, 0.1, 0.1)]), _comunas(13101))
+    html = ensamblar(contrato)
+    assert html.count("data:font/woff2;base64,") == 5
+    assert 'url("fuentes/' not in html
+    assert "fonts.googleapis.com" not in html
+
+
+def test_asistente_solo_si_se_pide():
+    contrato = construir_contrato(_agg([(13101, 2017, 300, 0.1, 0.1)]), _comunas(13101))
+    sin = ensamblar(contrato)
+    con = ensamblar(contrato, con_asistente=True)
+    assert 'id="asistente"' not in sin and "PMHC.vistas.asistente" not in sin
+    assert 'id="asistente"' in con and "PMHC.vistas.asistente" in con
+    # app.js debe seguir siendo el último script en ambos casos
+    assert con.rindex("// --- js/app.js ---") > con.rindex("// --- js/asistente.js ---")
 
 
 # --- datos reales (se saltan si no están) ---------------------------------------

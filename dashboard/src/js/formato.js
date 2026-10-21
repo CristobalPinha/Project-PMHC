@@ -6,9 +6,10 @@
   'use strict';
 
   const ENTERO = new Intl.NumberFormat('es-CL', { maximumFractionDigits: 0 });
+  const MENOS = '−';
 
-  function decimal(valor, digitos) {
-    return valor.toFixed(digitos).replace('.', ',');
+  function decimal(valor, digitos = 2) {
+    return valor == null || Number.isNaN(valor) ? '—' : valor.toFixed(digitos).replace('.', ',').replace('-', MENOS);
   }
 
   /** 0.2051 -> "20,5%"; null/undefined -> "—". */
@@ -19,6 +20,13 @@
   /** Diferencia entre dos proporciones en puntos porcentuales, sin signo. */
   function puntos(delta, digitos = 1) {
     return decimal(Math.abs(delta) * 100, digitos) + ' pts';
+  }
+
+  /** Diferencia con signo explícito: "+1,2 pts", "−3,5 pts", "0,0 pts". */
+  function puntosConSigno(delta, digitos = 1) {
+    const texto = puntos(delta, digitos);
+    if (Math.abs(delta * 100) < Math.pow(10, -digitos) / 2) return texto;
+    return (delta > 0 ? '+' : MENOS) + texto;
   }
 
   function entero(valor) {
@@ -36,5 +44,5 @@
     return String(texto).replace(/[&<>"']/g, ch => ESCAPES[ch]);
   }
 
-  PMHC.formato = { porcentaje, puntos, entero, flecha, escapar };
+  PMHC.formato = { decimal, porcentaje, puntos, puntosConSigno, entero, flecha, escapar };
 })(window.PMHC = window.PMHC || {});
