@@ -9,12 +9,11 @@ Decisiones de método:
   probabilidad que le asigna un Random Forest que NO vio su hogar al entrenar
   (validación cruzada estratificada por hogar, k=5: todas las personas de un
   hogar caen en el mismo fold, porque comparten la variable objetivo y las
-  variables de vivienda). SMOTE se aplica solo dentro de cada
-  fold de entrenamiento, igual que en ``src.features``. Los hiperparámetros son
-  los mismos de ``models/rf_model.joblib``.
-- **Calibración.** El modelo se entrena con clases balanceadas 50/50 (SMOTE),
-  por lo que sus probabilidades crudas están infladas y no se leen como
-  porcentajes reales. Se calibran con regresión isotónica ajustada de forma
+  variables de vivienda). Usa el Random Forest optimizado de ``src.models``
+  (``RF_PARAMS``, elegido en ``src.tuning``), el mismo de ``models/rf_model.joblib``.
+- **Calibración.** El modelo compensa el desbalance con
+  ``class_weight="balanced"``, por lo que sus probabilidades crudas están
+  infladas y no se leen como porcentajes reales. Se calibran con regresión isotónica ajustada de forma
   cruzada: la calibración de cada fold se aprende solo con las predicciones de
   los otros folds, para no usar la misma información dos veces.
 - **Unidad de análisis.** Los CSV procesados de CASEN tienen una fila por
@@ -29,20 +28,17 @@ import time
 
 import numpy as np
 import pandas as pd
-from imblearn.over_sampling import SMOTE
-from sklearn.ensemble import RandomForestClassifier
 from sklearn.isotonic import IsotonicRegression
 from sklearn.metrics import roc_auc_score
 from sklearn.model_selection import StratifiedGroupKFold
 
 from src.config import DIR_OUTPUT, RUTA_PREDICCIONES_OOF, RUTA_RIESGO_COMUNAL
 from src.features import RANDOM_STATE, _construir_dataframe_unido, _separar_X_y, grupos_hogar
+from src.models import construir_random_forest
 
 N_FOLDS = 5
 RUTA_SALIDA = RUTA_RIESGO_COMUNAL
 RUTA_PREDICCIONES = RUTA_PREDICCIONES_OOF
-RF_PARAMS = dict(n_estimators=300, max_depth=12, class_weight="balanced",
-                 random_state=RANDOM_STATE, n_jobs=-1)
 
 
 def predicciones_fuera_de_muestra(X: pd.DataFrame, y: pd.Series, grupos: pd.Series):
@@ -53,8 +49,7 @@ def predicciones_fuera_de_muestra(X: pd.DataFrame, y: pd.Series, grupos: pd.Seri
     for k, (tr, te) in enumerate(cv.split(X, y, groups=grupos), start=1):
         fold[te] = k
         t0 = time.time()
-        X_tr, y_tr = SMOTE(random_state=RANDOM_STATE).fit_resample(X.iloc[tr], y.iloc[tr])
-        modelo = RandomForestClassifier(**RF_PARAMS).fit(X_tr, y_tr)
+        modelo = construir_random_forest().fit(X.iloc[tr], y.iloc[tr])
         proba[te] = modelo.predict_proba(X.iloc[te])[:, 1]
         print(f"[OK] Fold {k}/{N_FOLDS}: AUC={roc_auc_score(y.iloc[te], proba[te]):.4f} "
               f"({time.time() - t0:.0f} s)", flush=True)

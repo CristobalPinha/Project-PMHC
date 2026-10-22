@@ -63,7 +63,8 @@ def main() -> None:
 
     # --- Integración, modelado y explicabilidad -----------------------------
     try:
-        X_train, X_val, X_test, y_train, y_val, y_test = construir_matriz_ml()
+        # Sin SMOTE: los modelos compensan el desbalance con class_weight (ver reports/tuning_report.md).
+        X_train, X_val, X_test, y_train, y_val, y_test = construir_matriz_ml(aplicar_smote=False)
 
         modelos = entrenar_modelos(X_train, y_train)
         resultados = evaluar_modelos(modelos, X_test, y_test)

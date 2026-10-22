@@ -22,8 +22,31 @@ from sklearn.preprocessing import StandardScaler
 
 RANDOM_STATE = 42
 
+# Configuración final (reports/tuning_report.md, sección 5). src.tuning eligió
+# profundidad 6 por AUC-ROC (CV agrupada por hogar, 0,804 ± 0,012); con
+# profundidad 12 el AUC queda dentro de esa variación (0,801 fuera de muestra
+# frente a 0,805) y el riesgo comunal agregado reproduce mejor las tasas
+# observadas (correlación entre comunas 0,83 a 0,86 frente a 0,75 a 0,84).
+# El balanceo es solo class_weight="balanced" (sin SMOTE), que superó a SMOTE.
+RF_PARAMS = dict(
+    n_estimators=400,
+    max_depth=12,
+    min_samples_leaf=5,
+    min_samples_split=5,
+    max_features=0.5,
+    class_weight="balanced",
+    random_state=RANDOM_STATE,
+    n_jobs=-1,
+)
+LR_C = 0.01
 
-def construir_pipeline_lr(C: float = 0.1) -> Pipeline:
+
+def construir_random_forest() -> RandomForestClassifier:
+    """Random Forest con la configuración optimizada (``RF_PARAMS``)."""
+    return RandomForestClassifier(**RF_PARAMS)
+
+
+def construir_pipeline_lr(C: float = LR_C) -> Pipeline:
     """Pipeline StandardScaler + Regresión Logística (class_weight='balanced').
 
     Centraliza la construcción del pipeline para que ``entrenar_modelos`` y
@@ -44,14 +67,13 @@ def construir_pipeline_lr(C: float = 0.1) -> Pipeline:
 
 
 def entrenar_modelos(X_train: pd.DataFrame, y_train: pd.Series) -> Dict[str, object]:
-    """Entrena Random Forest y Regresión Logística (con escalado) sobre el train balanceado."""
+    """Entrena Random Forest y Regresión Logística (con escalado) con la configuración optimizada.
+
+    Ambos compensan el desbalance con ``class_weight="balanced"``, así que
+    ``X_train`` debe venir sin SMOTE (``construir_matriz_ml(aplicar_smote=False)``).
+    """
     try:
-        modelo_rf = RandomForestClassifier(
-            n_estimators=300,
-            max_depth=12,
-            class_weight="balanced",
-            random_state=RANDOM_STATE,
-        )
+        modelo_rf = construir_random_forest()
         modelo_rf.fit(X_train, y_train)
         print("[OK] Random Forest entrenado")
 

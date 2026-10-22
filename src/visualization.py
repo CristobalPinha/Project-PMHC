@@ -15,8 +15,9 @@ NOMBRES_ES: Dict[str, str] = {
     "allega_ext": "Allegados externos",
     "ytotcorh": "Ingreso hogar corregido",
     "r1a": "Nacionalidad",
-    "esc": "Años de escolaridad",
-    "edad": "Edad jefe de hogar",
+    # esc y edad son de cada persona (CASEN tiene una fila por persona), no del jefe de hogar.
+    "esc": "Años de escolaridad (persona)",
+    "edad": "Edad (persona)",
     "v1": "Tipo de vivienda",
     "v2": "Materialidad muros",
 }
