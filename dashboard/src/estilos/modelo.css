@@ -1,0 +1,224 @@
+/* Sección "Modelo y explicación": cifras clave, desempeño, curva ROC, umbral,
+   importancia SHAP, análisis descriptivo, correlaciones y diccionario.
+
+   Paleta divergente (correlación y efecto SHAP): azul <-> rojo con gris neutro
+   al centro, tres pasos por brazo. Validada con validate_palette.py de la skill
+   dataviz (--ordinal por brazo): luminosidad monótona, salto entre pasos >= 0,06,
+   paso extremo >= 2:1 contra la superficie y un solo tono por brazo, en claro y
+   en oscuro. Los pasos iguales de ambos brazos se distinguen también con
+   protanopía y deuteranopía (ΔE OKLab >= 12,7). El modo oscuro invierte el
+   ancla: el paso débil se funde con el fondo y el fuerte destaca. Cada paso
+   lleva su color de texto (contraste >= 4,5:1). */
+:root {
+  --div-neg-3: #184f95;
+  --div-neg-2: #3987e5;
+  --div-neg-1: #86b6ef;
+  --div-neutro: #ecebe7;
+  --div-pos-1: #f0a08c;
+  --div-pos-2: #dc5a45;
+  --div-pos-3: #a12a1f;
+  --div-0-texto: #16181b;
+  --div-1-texto: #16181b;
+  --div-2-texto: #16181b;
+  --div-3-texto: #ffffff;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --div-neg-3: #9ec5f4;
+    --div-neg-2: #3987e5;
+    --div-neg-1: #1f4f8f;
+    --div-neutro: #2c2f34;
+    --div-pos-1: #8a3025;
+    --div-pos-2: #d9553f;
+    --div-pos-3: #f5ad98;
+    --div-0-texto: #ecebe7;
+    --div-1-texto: #ecebe7;
+    --div-2-texto: #16181b;
+    --div-3-texto: #16181b;
+  }
+}
+
+:root[data-theme="dark"] {
+  --div-neg-3: #9ec5f4;
+  --div-neg-2: #3987e5;
+  --div-neg-1: #1f4f8f;
+  --div-neutro: #2c2f34;
+  --div-pos-1: #8a3025;
+  --div-pos-2: #d9553f;
+  --div-pos-3: #f5ad98;
+  --div-0-texto: #ecebe7;
+  --div-1-texto: #ecebe7;
+  --div-2-texto: #16181b;
+  --div-3-texto: #16181b;
+}
+
+/* ---- comunes -------------------------------------------------------------- */
+.modelo-vista { min-width: 0; }
+.modelo-vista > * + * { margin-top: var(--e-4); }
+.modelo-aviso {
+  font-size: 0.875rem; color: var(--texto-2);
+  border: 1px solid var(--linea-fuerte); border-radius: var(--radio);
+  padding: var(--e-3) var(--e-4); background: var(--superficie);
+}
+.modelo-sin-datos { font-size: 0.875rem; color: var(--texto-3); }
+.lectura { font-size: 0.875rem; color: var(--texto-2); line-height: 1.6; max-width: 68ch; }
+.lectura strong { color: var(--texto); font-weight: 600; }
+.nota-dato { font-size: 0.8125rem; color: var(--texto-3); max-width: 68ch; }
+.avisos-modelo { font-size: 0.8125rem; color: var(--texto-2); margin: 0; padding-left: 1.1rem; }
+.avisos-modelo li + li { margin-top: var(--e-1); }
+
+/* leyenda de series y de colores */
+.modelo-leyenda { display: flex; flex-wrap: wrap; gap: var(--e-2) var(--e-4); font-size: 0.8125rem; color: var(--texto-2); }
+.modelo-leyenda span { display: inline-flex; align-items: center; gap: var(--e-2); }
+.ley-linea { display: inline-block; width: 1rem; height: 2px; border-radius: 1px; }
+.ley-punto { display: inline-block; width: 0.625rem; height: 0.625rem; border-radius: 50%; }
+.ley-barra { display: inline-block; width: 0.875rem; height: 0.625rem; border-radius: 2px; }
+.ley-ref { display: inline-block; width: 0; height: 0.875rem; border-left: 1px dashed var(--texto-3); }
+.ley-s1 { background: var(--serie-1); }
+.ley-s2 { background: var(--serie-2); }
+.ley-pos { background: var(--div-pos-2); }
+.ley-neg { background: var(--div-neg-2); }
+
+/* escala de la paleta divergente */
+.escala-div { display: flex; flex-wrap: wrap; gap: var(--e-1) var(--e-3); font-size: 0.75rem; color: var(--texto-3); }
+.escala-div span { display: inline-flex; align-items: center; gap: var(--e-1); white-space: nowrap; }
+.escala-div i { display: inline-block; width: 0.875rem; height: 0.875rem; border-radius: 2px; }
+.escala-div i.c-0 { box-shadow: inset 0 0 0 1px var(--linea-fuerte); }
+
+/* "Ver datos" */
+.ver-datos { font-size: 0.875rem; }
+.ver-datos > summary {
+  display: inline-flex; align-items: center; min-height: 1.75rem; cursor: pointer;
+  color: var(--acento); font-size: 0.8125rem; user-select: none;
+}
+.ver-datos > summary:hover { text-decoration: underline; text-underline-offset: 0.15em; }
+.ver-datos[open] > summary { margin-bottom: var(--e-2); }
+.ver-datos .tabla caption { text-align: left; font-size: 0.8125rem; color: var(--texto-3); padding-bottom: var(--e-2); }
+.marco-tabla { overflow-x: auto; max-width: 100%; }
+
+/* ---- gráficos SVG ----------------------------------------------------------- */
+.modelo-vista .grafico svg { overflow: visible; }
+.grafico .referencia { stroke: var(--texto-3); stroke-width: 1; stroke-dasharray: 4 3; }
+.grafico .texto-ref { font-size: 0.6875rem; fill: var(--texto-3); }
+/* halo del color de la superficie: el rótulo se lee aunque lo cruce una línea de la rejilla */
+.grafico .rotulo-fila, .grafico .texto-ref, .modelo-vista .grafico .rotulo {
+  paint-order: stroke; stroke: var(--superficie); stroke-width: 3px; stroke-linejoin: round;
+}
+.grafico .rotulo-fila { font-size: 0.8125rem; fill: var(--texto-2); }
+.grafico .rotulo-fila.objetivo { fill: var(--texto); font-weight: 600; }
+.grafico .valor { font-size: 0.75rem; fill: var(--texto-2); font-weight: 500; font-variant-numeric: tabular-nums; }
+.grafico .valor-sec { font-size: 0.6875rem; fill: var(--texto-3); font-variant-numeric: tabular-nums; }
+.grafico .tallo { stroke-width: 2; stroke-linecap: round; }
+.grafico .barra { stroke: none; }
+.grafico .barra-pos { fill: var(--div-pos-2); }
+.grafico .barra-neg { fill: var(--div-neg-2); }
+.grafico .cero { stroke: var(--linea-fuerte); stroke-width: 1; }
+.grafico .hit { fill: transparent; }
+.grafico .activa { opacity: 0.72; }
+.grafico circle.activa { opacity: 1; stroke: var(--texto); stroke-width: 2; }
+.grafico .cruz { stroke: var(--texto-3); stroke-width: 1; pointer-events: none; }
+.grafico .marcador-anillo { fill: none; stroke: var(--texto); stroke-width: 1.5; }
+.modelo-vista svg[tabindex]:focus-visible { outline: 2px solid var(--foco); outline-offset: 4px; }
+
+/* celdas del mapa de calor */
+.celda { stroke: var(--superficie); stroke-width: 2; }
+.celda.activa { opacity: 1; stroke: var(--texto); stroke-width: 2; }
+.c-n3 { fill: var(--div-neg-3); background: var(--div-neg-3); }
+.c-n2 { fill: var(--div-neg-2); background: var(--div-neg-2); }
+.c-n1 { fill: var(--div-neg-1); background: var(--div-neg-1); }
+.c-0  { fill: var(--div-neutro); background: var(--div-neutro); }
+.c-p1 { fill: var(--div-pos-1); background: var(--div-pos-1); }
+.c-p2 { fill: var(--div-pos-2); background: var(--div-pos-2); }
+.c-p3 { fill: var(--div-pos-3); background: var(--div-pos-3); }
+.c-diag { fill: var(--superficie-2); }
+.grafico .texto-celda { font-size: 0.6875rem; font-variant-numeric: tabular-nums; pointer-events: none; }
+.t-0 { fill: var(--div-0-texto); }
+.t-1 { fill: var(--div-1-texto); }
+.t-2 { fill: var(--div-2-texto); }
+.t-3 { fill: var(--div-3-texto); }
+.t-diag { fill: var(--texto-3); }
+.grafico .marco-objetivo { fill: none; stroke: var(--texto); stroke-width: 1.5; pointer-events: none; }
+.desplazable { overflow-x: auto; padding-bottom: var(--e-1); }
+.clave-corr { columns: 2 12rem; column-gap: var(--e-5); font-size: 0.8125rem; color: var(--texto-2); margin: 0; padding-left: 1.4rem; }
+
+/* ---- cifras clave --------------------------------------------------------- */
+.modelo-tiles { border: 1px solid var(--linea); border-radius: var(--radio); background: var(--superficie); overflow: hidden; }
+.modelo-tiles-grilla { display: flex; flex-wrap: wrap; margin: -1px 0 0 -1px; }
+.modelo-tile {
+  flex: 1 1 12rem; min-width: 0; padding: var(--e-4) var(--e-5);
+  border-left: 1px solid var(--linea); border-top: 1px solid var(--linea);
+}
+.modelo-tile-etiqueta { font-size: 0.8125rem; color: var(--texto-2); }
+.modelo-tile-valor { font-size: 1.75rem; font-weight: 600; line-height: 1.2; margin-top: var(--e-1); letter-spacing: -0.01em; }
+.modelo-tile-contexto { font-size: 0.8125rem; color: var(--texto-3); margin-top: var(--e-1); }
+.metricas .modelo-tile { flex-basis: 8.5rem; padding: var(--e-3) var(--e-4); }
+.metricas .modelo-tile-valor { font-size: 1.375rem; }
+
+/* ---- umbral ------------------------------------------------------------------ */
+.umbral-controles { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--e-3) var(--e-5); }
+.umbral-deslizador { flex: 1 1 16rem; min-width: 0; display: flex; flex-direction: column; gap: var(--e-1); }
+.umbral-deslizador label { font-size: 0.8125rem; color: var(--texto-2); display: flex; justify-content: space-between; gap: var(--e-2); }
+.umbral-deslizador output { font-weight: 600; color: var(--texto); font-variant-numeric: tabular-nums; }
+.umbral-deslizador input[type="range"] { width: 100%; min-height: 2rem; margin: 0; accent-color: var(--acento); cursor: pointer; }
+.umbral-saltos { display: flex; flex-wrap: wrap; gap: var(--e-2); }
+.matriz { max-width: 44rem; }
+.matriz th, .matriz td { padding: var(--e-2) var(--e-3); vertical-align: top; white-space: normal; hyphens: auto; -webkit-hyphens: auto; }
+@media (max-width: 30rem) {
+  .matriz th, .matriz td { padding: var(--e-2) var(--e-2); }
+  .mc-valor { font-size: 1.0625rem; }
+}
+.matriz thead th { white-space: normal; }
+.matriz tbody th { font-size: 0.8125rem; font-weight: 500; color: var(--texto-2); }
+.matriz td { border-left: 1px solid var(--linea); }
+.matriz td.acierto { background: var(--superficie-2); }
+.mc-nombre { display: block; font-size: 0.8125rem; color: var(--texto-2); }
+.mc-valor { display: block; font-size: 1.25rem; font-weight: 600; line-height: 1.3; }
+.mc-pct { display: block; font-size: 0.75rem; color: var(--texto-3); font-variant-numeric: tabular-nums; }
+.matriz .col-fila { width: 28%; }
+/* Contenedor angosto (teléfono o texto grande): cada fila real pasa a ser un
+   título y sus dos celdas quedan lado a lado; el nombre de cada celda
+   (verdaderos positivos, etc.) ya dice a qué columna corresponde. */
+.marco-matriz { container-type: inline-size; }
+@container (max-width: 22rem) {
+  .matriz thead { display: none; }
+  .matriz, .matriz tbody { display: block; }
+  .matriz tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .matriz tbody th { grid-column: 1 / -1; border-bottom: 0; padding-bottom: 0; }
+  .matriz td { display: block; }
+  .matriz td:first-of-type { border-left: 0; }
+}
+
+/* ---- small multiples ----------------------------------------------------------- */
+.paneles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: var(--e-5) var(--e-5); }
+.panel { min-width: 0; }
+.panel-titulo { font-size: 0.875rem; font-weight: 600; margin-bottom: var(--e-2); }
+.panel-lienzo { min-width: 0; }
+
+/* ---- selector de variable ---------------------------------------------------------- */
+.selector-fila { display: flex; flex-wrap: wrap; align-items: center; gap: var(--e-2) var(--e-5); }
+.selector { display: flex; align-items: center; gap: var(--e-2); min-width: 0; max-width: 100%; }
+.selector label { font-size: 0.8125rem; color: var(--texto-2); flex: none; }
+.selector select {
+  flex: 0 1 auto; min-width: 0; max-width: 100%;
+  min-height: 2rem; padding: 0 var(--e-6) 0 var(--e-3); text-overflow: ellipsis;
+  border: 1px solid var(--linea-fuerte); border-radius: var(--radio-control);
+  background: var(--superficie); color: var(--texto); font: inherit; font-size: 0.875rem; cursor: pointer;
+}
+
+/* ---- diccionario de variables ----------------------------------------------------- */
+.tabla-variables td, .tabla-variables tbody th { vertical-align: top; }
+.tabla-variables tbody th { white-space: normal; font-weight: 500; color: var(--texto); font-size: 0.875rem; min-width: 6rem; hyphens: auto; -webkit-hyphens: auto; }
+.tabla-variables .desc { color: var(--texto-2); min-width: 14rem; }
+.tabla-variables .meta-movil { display: none; font-size: 0.75rem; color: var(--texto-3); margin-top: 2px; }
+.tabla-variables .clave { display: block; font-family: var(--fuente-mono); font-size: 0.75rem; color: var(--texto-3); }
+.tabla-variables tr.objetivo th, .tabla-variables tr.objetivo td:first-child { font-weight: 600; }
+@media (max-width: 40rem) {
+  .tabla-variables .col-ocultable { display: none; }
+  .tabla-variables .meta-movil { display: block; }
+  .tabla-variables .desc { min-width: 0; }
+}
+
+@media (forced-colors: active) {
+  .celda, .barra, .ley-punto, .ley-barra, .escala-div i { forced-color-adjust: none; }
+}

@@ -8,6 +8,10 @@
  *   porCut    Map(cut -> comuna)
  *   regional  {'2024': {riesgo, observado, n}}
  *   meta      metadatos del contrato (generado, unidad, avisos, ...)
+ *   modeloML  sección opcional "modelo" del contrato (desempeño, ROC, umbrales, SHAP,
+ *             descriptivos; ver src/exportar_modelo.py), tal cual viene, o null si
+ *             falta. Se valida su estructura básica: si viene corrupta, cargar()
+ *             lanza ErrorDatos con código 'modelo'.
  */
 (function (PMHC) {
   'use strict';
@@ -60,6 +64,73 @@
     if (fueraDeRango.length) {
       throw new ErrorDatos('valores', `${fueraDeRango.length} registros tienen valores fuera de rango.`);
     }
+    if (c.modelo != null) validarModelo(c.modelo);
+  }
+
+  // ---- sección opcional "modelo" ---------------------------------------------------
+  const esNumero = v => typeof v === 'number' && Number.isFinite(v);
+  const esObjeto = v => v != null && typeof v === 'object' && !Array.isArray(v);
+  const esConteo = v => Number.isInteger(v) && v >= 0;
+
+  function errorModelo(detalle) {
+    return new ErrorDatos('modelo',
+      `La sección "modelo" de los datos está corrupta: ${detalle}. Vuelve a generarla con python main.py y reconstruye el dashboard.`);
+  }
+
+  function listaNoVacia(m, clave) {
+    if (!Array.isArray(m[clave]) || m[clave].length === 0) throw errorModelo(`"${clave}" debe ser una lista no vacía`);
+    return m[clave];
+  }
+
+  /** Estructura básica de contrato.modelo: lo que modelo.js necesita para no dibujar cifras rotas. */
+  function validarModelo(m) {
+    if (!esObjeto(m)) throw errorModelo('no es un objeto');
+
+    if (!esObjeto(m.datos) || !(m.datos.personas > 0) || !(m.datos.hogares > 0) || !esProporcion(m.datos.prevalencia)) {
+      throw errorModelo('"datos" debe traer personas y hogares positivos y una prevalencia entre 0 y 1');
+    }
+
+    listaNoVacia(m, 'variables').forEach((v, i) => {
+      if (!esObjeto(v) || typeof v.clave !== 'string' || typeof v.nombre !== 'string') throw errorModelo(`la variable ${i + 1} no tiene clave y nombre`);
+    });
+
+    listaNoVacia(m, 'desempeno').forEach((d, i) => {
+      if (!esObjeto(d) || typeof d.modelo !== 'string' || typeof d.esquema !== 'string' || !esProporcion(d.auc_roc)) {
+        throw errorModelo(`la fila ${i + 1} de "desempeno" no tiene modelo, esquema y un AUC-ROC entre 0 y 1`);
+      }
+    });
+
+    if (!esObjeto(m.roc) || !Object.keys(m.roc).length) throw errorModelo('"roc" debe tener al menos un modelo');
+    Object.entries(m.roc).forEach(([nombre, r]) => {
+      const ok = esObjeto(r) && Array.isArray(r.fpr) && Array.isArray(r.tpr) && r.fpr.length >= 2
+        && r.fpr.length === r.tpr.length && r.fpr.every(esProporcion) && r.tpr.every(esProporcion);
+      if (!ok) throw errorModelo(`la curva ROC de "${nombre}" debe tener listas fpr y tpr del mismo largo con valores entre 0 y 1`);
+    });
+
+    if (!esObjeto(m.umbrales) || !Object.keys(m.umbrales).length) throw errorModelo('"umbrales" debe tener al menos un modelo');
+    Object.entries(m.umbrales).forEach(([nombre, filas]) => {
+      const ok = Array.isArray(filas) && filas.length > 0
+        && filas.every(f => esObjeto(f) && esProporcion(f.umbral) && ['vp', 'fp', 'fn', 'vn'].every(k => esConteo(f[k])));
+      if (!ok) throw errorModelo(`los umbrales de "${nombre}" deben tener umbral entre 0 y 1 y conteos vp, fp, fn y vn enteros`);
+    });
+
+    listaNoVacia(m, 'shap_importancia').forEach((s, i) => {
+      if (!esObjeto(s) || typeof s.nombre !== 'string' || !esNumero(s.importancia) || s.importancia < 0) {
+        throw errorModelo(`la fila ${i + 1} de "shap_importancia" no tiene nombre e importancia no negativa`);
+      }
+    });
+
+    // Secciones opcionales: si vienen, deben tener la forma esperada.
+    ['prevalencia_anio', 'validacion', 'shap_dependencia', 'descriptivo', 'avisos'].forEach(k => {
+      if (m[k] != null && !Array.isArray(m[k])) throw errorModelo(`"${k}" debe ser una lista`);
+    });
+    if (m.correlacion != null) {
+      const c = m.correlacion;
+      const n = esObjeto(c) && Array.isArray(c.claves) ? c.claves.length : -1;
+      const ok = n > 0 && Array.isArray(c.matriz) && c.matriz.length === n
+        && c.matriz.every(fila => Array.isArray(fila) && fila.length === n && fila.every(v => v == null || (esNumero(v) && v >= -1 && v <= 1)));
+      if (!ok) throw errorModelo('"correlacion" debe traer una matriz cuadrada del tamaño de "claves" con valores entre -1 y 1');
+    }
   }
 
   function indexar(c) {
@@ -72,7 +143,7 @@
     });
     const regional = {};
     c.regional.forEach(r => { regional[String(r.anio)] = r; });
-    return { meta: c.meta, anios, comunas, porCut, regional };
+    return { meta: c.meta, anios, comunas, porCut, regional, modeloML: c.modelo || null };
   }
 
   /** Lee, valida e indexa el contrato. Lanza ErrorDatos si algo no cumple. */

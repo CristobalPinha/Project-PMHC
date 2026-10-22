@@ -58,7 +58,17 @@
 
   <main id="app" class="contenido" aria-busy="true">
 
-      <nav class="filtros" aria-label="Filtros del dashboard">
+    <!-- Pestañas (patrón ARIA tabs). navegacion.js las conecta con el hash de la
+         URL: #mapa y #modelo. Ningún elemento usa esos ids, para que el
+         navegador no se desplace al abrir un enlace directo. -->
+    <div class="pestanas" role="tablist" aria-label="Secciones del dashboard">
+      <button type="button" class="pestana" role="tab" id="tab-mapa" data-pestana="mapa" aria-controls="panel-mapa" aria-selected="true" tabindex="0">Mapa comunal</button>
+      <button type="button" class="pestana" role="tab" id="tab-modelo" data-pestana="modelo" aria-controls="panel-modelo" aria-selected="false" tabindex="-1">Modelo y explicación</button>
+    </div>
+
+    <div class="panel-pestana" role="tabpanel" id="panel-mapa" aria-labelledby="tab-mapa" tabindex="0">
+
+      <nav class="filtros" aria-label="Filtros del mapa">
         <div class="grupo">
           <span class="grupo-etiqueta" id="etq-anio">Año CASEN</span>
           <div class="segmentado" id="ctl-anio" role="group" aria-labelledby="etq-anio"></div>
@@ -84,7 +94,7 @@
             </div>
           </div>
           <div class="leyenda" id="leyenda" aria-label="Escala de riesgo"></div>
-          <div class="mapa-lienzo" id="mapa"></div>
+          <div class="mapa-lienzo" id="mapa-lienzo"></div>
           <p class="mapa-pie">Pasa el cursor o usa Tab sobre una comuna para ver sus cifras; Enter o clic para fijarla. Esc quita la selección.</p>
         </section>
 
@@ -151,9 +161,180 @@
         <ul class="avisos-datos" id="avisos" hidden></ul>
       </section>
 
-      <footer class="pie">
+    </div>
+
+    <!-- Panel "Modelo y explicación". Los textos son cualitativos a propósito:
+         todas las cifras las dibuja modelo.js desde la sección "modelo" del
+         contrato de datos, dentro de los contenedores modelo-*. -->
+    <div class="panel-pestana panel-modelo" role="tabpanel" id="panel-modelo" aria-labelledby="tab-modelo" tabindex="0" hidden>
+
+      <p class="estado-aviso" id="modelo-sin-datos" role="status" hidden>Datos del modelo no disponibles: corre <span class="mono">python main.py</span> y vuelve a generar el dashboard.</p>
+
+      <!-- 1. En simple -->
+      <section class="modelo-seccion" aria-labelledby="titulo-m-simple">
+        <div class="seccion-cabeza">
+          <h2 id="titulo-m-simple">El modelo en simple</h2>
+          <p class="seccion-intro">El mapa se construye con un modelo de aprendizaje automático. Esta sección explica qué predice, con qué datos se entrenó, qué tan bien acierta y qué variables pesan más en sus predicciones. Sirve para ordenar comunas y apoyar la focalización, no para diagnosticar a un hogar en particular.</p>
+        </div>
+        <div class="modelo-resumen" id="modelo-resumen"></div>
+        <div class="notas-grilla">
+          <div>
+            <h3>Qué predice</h3>
+            <p>La probabilidad de que una persona viva en un hogar con hacinamiento, es decir, con 2,5 o más personas por dormitorio. Es la definición que usa CASEN en la medición de pobreza multidimensional. El riesgo de cada comuna en el mapa es el promedio de esas probabilidades.</p>
+          </div>
+          <div>
+            <h3>Con qué datos</h3>
+            <p>La encuesta CASEN 2017, 2022 y 2024 en la Región Metropolitana: características de la vivienda y del hogar, como la tenencia, los allegados y el ingreso, y de cada persona, como la edad y la escolaridad. Se suma un contexto de la comuna tomado del Censo 2017. El detalle está en el diccionario de variables.</p>
+          </div>
+          <div>
+            <h3>Unidad de análisis</h3>
+            <p>Cada caso es una persona encuestada, pero el hacinamiento, la vivienda y el ingreso son del hogar: todas las personas de un mismo hogar comparten esos valores. Por eso el modelo se evalúa separando hogares completos, como se explica al final de esta página.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. Los datos -->
+      <section class="modelo-seccion" aria-labelledby="titulo-m-datos">
+        <div class="seccion-cabeza">
+          <h2 id="titulo-m-datos">Los datos que usa</h2>
+          <p class="seccion-intro">Antes de mirar el modelo conviene mirar los datos: qué variables entran y cómo se relaciona cada una con el hacinamiento por sí sola, sin modelo de por medio.</p>
+        </div>
+
+        <section class="bloque" aria-labelledby="titulo-m-variables">
+          <div class="bloque-cabeza"><h3 id="titulo-m-variables">Diccionario de variables</h3></div>
+          <div class="explica">
+            <p><strong>Qué muestra.</strong> Las variables que usa el modelo: su fuente, a quién describen (persona, hogar o comuna), su tipo y qué miden. Las variables del Censo 2017 se resumen en una sola fila, porque describen la comuna y no a la persona. La variable objetivo también aparece, para dejar explícita su definición.</p>
+            <p><strong>Cómo leerlo.</strong> El nivel indica cuántas personas comparten el valor: una variable de hogar es igual para todos sus integrantes y una de comuna, para todas las personas de la comuna. Mientras más agregado el nivel, menos distingue entre personas cercanas.</p>
+          </div>
+          <div class="modelo-host" id="modelo-variables"></div>
+        </section>
+
+        <section class="bloque" aria-labelledby="titulo-m-descriptivo">
+          <div class="bloque-cabeza"><h3 id="titulo-m-descriptivo">Hacinamiento observado según cada variable</h3></div>
+          <div class="explica">
+            <p><strong>Qué muestra.</strong> El porcentaje de personas que viven en hogares hacinados dentro de cada categoría o tramo de una variable, con los tres años de CASEN juntos. Son datos observados en la encuesta, no predicciones del modelo.</p>
+            <p><strong>Cómo leerlo.</strong> Compara las categorías de una misma variable entre sí y con la tasa general: una categoría muy por sobre el promedio concentra hacinamiento. Las categorías con pocas personas encuestadas son menos estables; la cantidad está en la tabla de datos. Una diferencia entre categorías es una asociación y puede deberse a otras variables que van de la mano, como el ingreso y la tenencia.</p>
+          </div>
+          <div class="modelo-host" id="modelo-descriptivo"></div>
+        </section>
+
+        <section class="bloque" aria-labelledby="titulo-m-correlacion">
+          <div class="bloque-cabeza"><h3 id="titulo-m-correlacion">Relación entre variables</h3></div>
+          <div class="explica">
+            <p><strong>Qué muestra.</strong> La correlación de Spearman entre cada par de variables de CASEN y el hacinamiento. Va de menos uno a uno: cerca de cero no hay una relación que suba o baje de forma sostenida; un valor positivo indica que ambas crecen juntas y uno negativo, que una baja cuando la otra sube.</p>
+            <p><strong>Cómo leerlo.</strong> La fila del hacinamiento muestra qué variables se asocian más con él por sí solas; el resto de la matriz revela variables que dicen casi lo mismo entre sí. En variables categóricas guardadas como códigos, como la tenencia, el signo depende del orden de los códigos y no tiene lectura directa: importa la intensidad.</p>
+          </div>
+          <div class="modelo-host" id="modelo-correlacion"></div>
+        </section>
+      </section>
+
+      <!-- 3. Desempeño -->
+      <section class="modelo-seccion" aria-labelledby="titulo-m-desempeno">
+        <div class="seccion-cabeza">
+          <h2 id="titulo-m-desempeno">Qué tan bien predice</h2>
+          <p class="seccion-intro">El modelo se entrenó con una parte de los hogares y se evaluó con otros que nunca vio. Se comparan dos modelos: el Random Forest, que alimenta el mapa, y una Regresión Logística, más simple, como referencia.</p>
+        </div>
+
+        <section class="bloque" aria-labelledby="titulo-m-metricas">
+          <div class="bloque-cabeza"><h3 id="titulo-m-metricas">Desempeño en datos de prueba</h3></div>
+          <div class="explica">
+            <p><strong>Qué muestra.</strong> Las métricas de ambos modelos en dos escenarios: mezclando los tres años, con hogares completos separados entre entrenamiento y prueba, y prediciendo 2024 con un modelo entrenado solo con 2017 y 2022, que se parece más a usarlo hacia adelante.</p>
+            <p><strong>Cómo leerlo.</strong> El AUC-ROC mide qué tan bien el modelo ordena: es la probabilidad de que una persona de un hogar hacinado reciba un puntaje mayor que una de un hogar sin hacinamiento (0,5 equivale al azar y 1, a un orden perfecto). La precisión promedio (AP) pone el foco en los casos de hacinamiento, que son pocos; su piso es la prevalencia y no 0,5. Precisión, recall y F1 dependen del umbral de decisión que se explica más abajo.</p>
+          </div>
+          <div class="modelo-host" id="modelo-desempeno"></div>
+        </section>
+
+        <div class="modelo-grilla">
+          <section class="bloque" aria-labelledby="titulo-m-roc">
+            <div class="bloque-cabeza"><h3 id="titulo-m-roc">Curva ROC</h3></div>
+            <div class="explica">
+              <p><strong>Qué muestra.</strong> Para cada umbral posible, la proporción de personas en hogares hacinados que el modelo detecta (eje vertical) frente a la proporción de personas sin hacinamiento que marca por error (eje horizontal).</p>
+              <p><strong>Cómo leerlo.</strong> Mientras más se acerca la curva a la esquina superior izquierda, mejor. La diagonal es un modelo que adivina al azar. El área bajo la curva es el AUC-ROC de la tabla anterior; si las curvas de ambos modelos casi se superponen, ordenan igual de bien.</p>
+            </div>
+            <div class="modelo-host" id="modelo-roc"></div>
+          </section>
+
+          <section class="bloque" aria-labelledby="titulo-m-umbral">
+            <div class="bloque-cabeza"><h3 id="titulo-m-umbral">Umbral de decisión</h3></div>
+            <div class="explica">
+              <p><strong>Qué muestra.</strong> Qué pasa al convertir la probabilidad en un sí o un no. Al mover el control, las personas con probabilidad igual o mayor al umbral quedan marcadas en riesgo, y se cuentan los aciertos y errores en el conjunto de prueba.</p>
+              <p><strong>Cómo leerlo.</strong> Un umbral bajo detecta más casos reales con muchas falsas alarmas; uno alto da alarmas más certeras pero deja casos sin detectar. El umbral de validación es el que maximiza F1 en datos de validación, no en los de prueba, para no ajustar el modelo a los datos con que se evalúa. Elegir un umbral es una decisión de política. Estas probabilidades son las del modelo entrenado con pesos por clase, que inflan la clase minoritaria: no se leen como porcentajes. El mapa no usa umbral: muestra probabilidades calibradas.</p>
+            </div>
+            <div class="modelo-host" id="modelo-umbral"></div>
+          </section>
+        </div>
+      </section>
+
+      <!-- 4. Explicabilidad -->
+      <section class="modelo-seccion" aria-labelledby="titulo-m-shap">
+        <div class="seccion-cabeza">
+          <h2 id="titulo-m-shap">Qué variables pesan y cómo</h2>
+          <p class="seccion-intro">Para abrir la caja negra del Random Forest se usan valores SHAP, que reparten cada predicción entre las variables: cuánto sube o baja cada una la probabilidad estimada respecto del promedio. SHAP explica cómo razona el modelo, no cómo funciona la realidad: una variable importante es una buena pista para predecir, no necesariamente una causa del hacinamiento.</p>
+        </div>
+
+        <section class="bloque" aria-labelledby="titulo-m-importancia">
+          <div class="bloque-cabeza"><h3 id="titulo-m-importancia">Importancia de las variables</h3></div>
+          <div class="explica">
+            <p><strong>Qué muestra.</strong> El tamaño promedio del aporte de cada variable (valor SHAP absoluto) en una muestra de personas del conjunto de prueba. Las variables del Censo 2017 se suman en una sola barra de contexto comunal, con sus componentes principales en el detalle.</p>
+            <p><strong>Cómo leerlo.</strong> Una barra más larga indica que la variable mueve más las predicciones, hacia arriba o hacia abajo; la dirección está en el bloque siguiente. La barra del Censo suma muchas variables, así que compararla con una sola variable de CASEN la favorece. Cuando dos variables dicen casi lo mismo, el modelo reparte la importancia entre ellas y cada una puede parecer menos relevante de lo que es en conjunto.</p>
+          </div>
+          <div class="modelo-host" id="modelo-shap"></div>
+        </section>
+
+        <section class="bloque" aria-labelledby="titulo-m-dependencia">
+          <div class="bloque-cabeza"><h3 id="titulo-m-dependencia">Cómo cambia el aporte según el valor</h3></div>
+          <div class="explica">
+            <p><strong>Qué muestra.</strong> Para las variables de CASEN más importantes, el aporte SHAP promedio en cada valor o tramo de la variable.</p>
+            <p><strong>Cómo leerlo.</strong> Sobre cero, ese valor empuja la predicción hacia más hacinamiento; bajo cero, hacia menos. La forma muestra si el aporte crece de manera pareja, se estanca o se concentra en algunos valores. Es un promedio que también depende de las demás variables, no el efecto aislado de una sola, y los tramos con pocas personas son menos confiables.</p>
+          </div>
+          <div class="modelo-host" id="modelo-dependencia"></div>
+        </section>
+      </section>
+
+      <!-- 5. Validación y limitaciones -->
+      <section class="modelo-seccion" aria-labelledby="titulo-m-validacion">
+        <div class="seccion-cabeza">
+          <h2 id="titulo-m-validacion">Cómo se validó y sus límites</h2>
+          <p class="seccion-intro">Los hiperparámetros se eligieron con validación cruzada agrupada por hogar, el desbalance entre hogares con y sin hacinamiento se trató con pesos por clase, sin generar casos sintéticos (SMOTE), y el umbral se ajustó en un conjunto de validación separado del de prueba.</p>
+        </div>
+
+        <section class="bloque" aria-labelledby="titulo-m-filtracion">
+          <div class="bloque-cabeza"><h3 id="titulo-m-filtracion">La corrección por hogar</h3></div>
+          <div class="explica">
+            <p><strong>Qué muestra.</strong> El AUC-ROC de un mismo Random Forest, el de la Entrega Final, medido de tres formas cada vez más exigentes.</p>
+            <p><strong>Cómo leerlo.</strong> Al repartir personas al azar, integrantes de un mismo hogar quedaban a la vez en entrenamiento y en prueba, y el modelo podía reconocer al hogar en vez de predecir: la primera cifra está inflada por esa filtración. Separar hogares completos la corrige, y predecir 2024 con 2017 y 2022 agrega la prueba de usar el modelo en un año que no conoció. La baja entre la primera y la segunda cifra mide la filtración, no un empeoramiento del modelo.</p>
+          </div>
+          <div class="modelo-host" id="modelo-validacion"></div>
+        </section>
+
+        <div class="limitaciones">
+          <h3 class="limitaciones-titulo">Limitaciones</h3>
+          <div class="notas-grilla notas-grilla-2">
+            <div>
+              <h4>Personas sin factor de expansión</h4>
+              <p>Las tasas y métricas cuentan personas encuestadas, sin el factor de expansión ni el diseño muestral de CASEN. Son indicativas de la muestra y no estimaciones oficiales de la población.</p>
+            </div>
+            <div>
+              <h4>Censo 2017 repetido</h4>
+              <p>El contexto comunal viene del Censo 2017 y se usa igual en 2022 y 2024. No refleja cambios posteriores en las comunas, como nuevos campamentos o migración reciente.</p>
+            </div>
+            <div>
+              <h4>Asociación, no causalidad</h4>
+              <p>El modelo aprende asociaciones. Ni la importancia de una variable ni su aporte SHAP prueban que cambiarla reduzca el hacinamiento: para eso se requiere otro tipo de diseño.</p>
+            </div>
+            <div>
+              <h4>Cambios entre encuestas</h4>
+              <p>Algunas preguntas de CASEN cambian sus categorías o códigos entre años. Cuando el proceso de datos detecta una de estas diferencias, la informa como aviso junto al resumen del modelo.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+    <footer class="pie">
         <p>Datos: CASEN 2017, 2022 y 2024 integrada con el Censo 2017; predicciones de <span class="mono">src/agregacion_comunal.py</span> exportadas con <span class="mono">src/exportar_dashboard.py</span>. Límites comunales: dataset público de comunas de Chile (región 13), simplificado. <span id="meta-generado"></span> Versión en desarrollo.</p>
-      </footer>
+    </footer>
 
   </main>
 

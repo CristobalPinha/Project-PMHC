@@ -44,18 +44,69 @@
     if (texto) $('anuncio').textContent = texto;
   }
 
+  /** Contenedores del panel "Modelo y explicación" (ids modelo-<clave> en index.html). */
+  const HOSTS_MODELO = ['resumen', 'desempeno', 'validacion', 'roc', 'umbral', 'shap', 'dependencia', 'descriptivo', 'correlacion', 'variables'];
+
+  /**
+   * Vista del modelo con su ciclo de dibujo: el primer render se hace al entrar
+   * a la pestaña (los gráficos necesitan ancho > 0) y después solo se redibuja.
+   * Un error dentro de la vista se muestra en su panel sin afectar al mapa.
+   */
+  function crearPanelModelo(datos, tooltip) {
+    const panel = $('panel-modelo');
+    if (!datos) $('modelo-sin-datos').hidden = false;
+
+    const fallar = error => {
+      console.error(error);
+      if (panel.querySelector('.estado-error')) return;
+      const aviso = document.createElement('div');
+      aviso.className = 'estado-error';
+      aviso.setAttribute('role', 'alert');
+      aviso.innerHTML = `<h2>No se pudo dibujar la sección del modelo</h2><p>${PMHC.formato.escapar(error && error.message ? error.message : String(error))}</p>`;
+      panel.prepend(aviso);
+    };
+
+    let vista = null;
+    if (PMHC.vistas.modelo) {
+      const hosts = {};
+      HOSTS_MODELO.forEach(k => { hosts[k] = $('modelo-' + k); });
+      try { vista = PMHC.vistas.modelo.crear({ datos, tooltip, hosts }); } catch (e) { fallar(e); }
+    }
+
+    let dibujado = false;
+    return {
+      /** Llamar cuando el panel queda visible. */
+      mostrar() {
+        if (!vista) return;
+        try {
+          if (dibujado) vista.redibujar();
+          else { dibujado = true; vista.render(); }
+        } catch (e) { fallar(e); }
+      },
+      /** Cambio de tema o tamaño de texto: solo redibuja si ya se dibujó (si está oculto, se redibuja al volver). */
+      redibujar() {
+        if (!vista || !dibujado || panel.hidden) return;
+        try { vista.redibujar(); } catch (e) { fallar(e); }
+      },
+    };
+  }
+
   function iniciar() {
     const app = $('app');
     const V = PMHC.vistas;
     const tooltip = V.mapa.crearTooltip($('tooltip'));
     let graficos = [];
+    let panelModelo = null;
 
     PMHC.preferencias.iniciar({
       grupoTema: $('ctl-tema'),
       botonMenos: $('texto-menos'),
       botonMas: $('texto-mas'),
       indicador: $('texto-actual'),
-      alCambiar: () => graficos.forEach(g => g.redibujar()),
+      alCambiar: () => {
+        graficos.forEach(g => g.redibujar());
+        if (panelModelo) panelModelo.redibujar();
+      },
     });
 
     let modelo;
@@ -84,7 +135,7 @@
       V.crearFiltros({ ...ctx, grupoAnio: $('ctl-anio'), grupoEscala: $('ctl-escala') }),
       V.crearIndicadores({ ...ctx, host: $('indicadores') }),
       V.crearLeyenda({ ...ctx, host: $('leyenda'), subtitulo: $('sub-mapa') }),
-      V.mapa.crear({ ...ctx, host: $('mapa') }),
+      V.mapa.crear({ ...ctx, host: $('mapa-lienzo') }),
       V.crearDetalle({ ...ctx, host: $('detalle') }),
       V.crearTabla({ ...ctx, host: $('tabla-ranking'), subtitulo: $('sub-ranking') }),
       ...graficos,
@@ -95,12 +146,25 @@
     estado.suscribir((st, previo) => { renderTodo(st); anunciar(modelo, st, previo); });
     renderTodo(estado.get());
 
+    // Pestañas: el mapa ya está dibujado; el modelo se dibuja la primera vez que se abre.
+    panelModelo = crearPanelModelo(modelo.modeloML, tooltip);
+    const pestanas = PMHC.navegacion.crearPestanas({
+      lista: document.querySelector('[role="tablist"]'),
+      alCambiar: (clave, { origen, nombre }) => {
+        tooltip.ocultar();
+        if (clave === 'modelo') panelModelo.mostrar();
+        else graficos.forEach(g => g.redibujar());   // por si cambiaron preferencias mientras estaba oculto
+        if (origen !== 'inicio') $('anuncio').textContent = `Pestaña ${nombre}.`;
+      },
+    });
+
     document.addEventListener('keydown', ev => {
-      if (ev.key === 'Escape' && estado.get().seleccion != null) { estado.set({ seleccion: null }); tooltip.ocultar(); }
+      // Esc quita la selección del mapa solo cuando el mapa está a la vista.
+      if (ev.key === 'Escape' && pestanas.actual() === 'mapa' && estado.get().seleccion != null) { estado.set({ seleccion: null }); tooltip.ocultar(); }
     });
     window.addEventListener('scroll', () => tooltip.ocultar(), { passive: true });
 
-    PMHC.app = { modelo, estado, clasificador };   // expuesto para depuración desde la consola
+    PMHC.app = { modelo, estado, clasificador, pestanas };   // expuesto para depuración desde la consola
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar);

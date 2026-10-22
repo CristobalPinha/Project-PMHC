@@ -1,10 +1,26 @@
-"""Explicabilidad del modelo mediante SHAP (Sección 6 de las Reglas de Negocio)."""
+"""Explicabilidad del modelo mediante SHAP (Sección 6 de las Reglas de Negocio).
+
+SHAP se calcula sobre una muestra aleatoria del conjunto de prueba
+(:func:`muestra_shap`, 3000 filas con ``random_state`` 42) y no sobre el test
+completo: con ~18 mil filas ``TreeExplainer`` tardaba ~26 minutos, y con 3000
+filas el orden de importancia de las variables es el mismo. La misma muestra
+alimenta las figuras de ``reports/figures`` y la sección "modelo" del dashboard.
+"""
 
 from typing import Tuple
 
 import numpy as np
 import pandas as pd
 import shap
+
+from src.config import N_MUESTRA_SHAP, RANDOM_STATE
+
+
+def muestra_shap(X: pd.DataFrame, n: int = N_MUESTRA_SHAP, random_state: int = RANDOM_STATE) -> pd.DataFrame:
+    """Muestra aleatoria de ``n`` filas de ``X`` (o todo ``X`` si tiene menos) para calcular SHAP."""
+    if len(X) <= n:
+        return X
+    return X.sample(n=n, random_state=random_state)
 
 
 def calcular_shap(modelo_rf, X_muestra: pd.DataFrame) -> Tuple[np.ndarray, shap.TreeExplainer]:

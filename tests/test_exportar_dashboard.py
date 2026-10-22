@@ -16,6 +16,7 @@ from src.exportar_dashboard import (
     ESQUEMA,
     ContratoInvalido,
     cargar_geometria,
+    cargar_modelo,
     construir_contrato,
     exportar,
     intervalo_wilson,
@@ -133,6 +134,33 @@ def test_asistente_solo_si_se_pide():
     assert 'id="asistente"' in con and "PMHC.vistas.asistente" in con
     # app.js debe seguir siendo el último script en ambos casos
     assert con.rindex("// --- js/app.js ---") > con.rindex("// --- js/asistente.js ---")
+
+
+# --- sección opcional "modelo" ------------------------------------------------------
+
+@pytest.mark.skipif(not (RUTA_GEOMETRIA_COMUNAL.exists() and RUTA_RIESGO_COMUNAL.exists()),
+                    reason="sin geometría o riesgo comunal")
+def test_exportar_incrusta_el_modelo_solo_si_existe(tmp_path):
+    ruta = tmp_path / "modelo.json"
+    assert "modelo" not in exportar(ruta_modelo=ruta)          # archivo inexistente: se omite
+    assert "modelo" not in exportar(ruta_modelo=None)
+    ruta.write_text(json.dumps({"avisos": ["x"]}), encoding="utf-8")
+    assert exportar(ruta_modelo=ruta)["modelo"] == {"avisos": ["x"]}
+
+
+def test_cargar_modelo_rechaza_lo_que_no_es_objeto(tmp_path):
+    assert cargar_modelo(tmp_path / "no_existe.json") is None
+    ruta = tmp_path / "lista.json"
+    ruta.write_text("[1, 2]", encoding="utf-8")
+    with pytest.raises(ContratoInvalido, match="objeto JSON"):
+        cargar_modelo(ruta)
+
+
+def test_ensamblar_conserva_la_seccion_modelo():
+    contrato = construir_contrato(_agg([(13101, 2017, 300, 0.1, 0.1)]), _comunas(13101))
+    contrato["modelo"] = {"datos": {"personas": 10}, "avisos": ["</script>"]}
+    bloque = re.search(r'<script id="pmhc-datos" type="application/json">(.*?)</script>', ensamblar(contrato), re.S).group(1)
+    assert json.loads(bloque)["modelo"]["avisos"] == ["</script>"]
 
 
 # --- datos reales (se saltan si no están) ---------------------------------------

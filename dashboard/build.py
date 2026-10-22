@@ -26,8 +26,16 @@ from src.exportar_dashboard import exportar
 
 DIR_FUENTE = DIR_DASHBOARD / "src"
 
-ESTILOS = ["estilos/fuentes.css", "estilos/tokens.css", "estilos/base.css", "estilos/componentes.css"]
+ESTILOS = [
+    "estilos/fuentes.css",
+    "estilos/tokens.css",
+    "estilos/base.css",
+    "estilos/componentes.css",
+    "estilos/navegacion.css",
+    "estilos/modelo.css",
+]
 # El orden importa: cada script registra su parte en window.PMHC y app.js arranca al final.
+# modelo.js usa utilidades de graficos.js; navegacion.js solo necesita estar antes de app.js.
 SCRIPTS = [
     "js/formato.js",
     "js/datos.js",
@@ -37,6 +45,8 @@ SCRIPTS = [
     "js/mapa.js",
     "js/paneles.js",
     "js/graficos.js",
+    "js/modelo.js",
+    "js/navegacion.js",
     "js/app.js",
 ]
 SCRIPT_ASISTENTE = "js/asistente.js"

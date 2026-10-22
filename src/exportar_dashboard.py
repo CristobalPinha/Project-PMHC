@@ -13,7 +13,8 @@ Estructura del contrato::
       "meta":     {generado, anios, unidad, nivel_confianza, n_minimo_confiable, ...},
       "comunas":  [{cut, nombre, rings: [[[lon, lat], ...], ...]}],
       "series":   [{cut, anio, riesgo, observado, n, ic_inf, ic_sup, baja_precision}],
-      "regional": [{anio, riesgo, observado, n}]
+      "regional": [{anio, riesgo, observado, n}],
+      "modelo":   {...}   // opcional: data/output/modelo_dashboard.json (src.exportar_modelo)
     }
 
 - ``riesgo``: riesgo predicho (probabilidad calibrada media).
@@ -40,6 +41,7 @@ from src.config import (
     N_MINIMO_CONFIABLE,
     NIVEL_CONFIANZA,
     RUTA_GEOMETRIA_COMUNAL,
+    RUTA_MODELO_DASHBOARD,
     RUTA_RIESGO_COMUNAL,
 )
 
@@ -181,17 +183,40 @@ def construir_contrato(
     }
 
 
+def cargar_modelo(ruta: Path = RUTA_MODELO_DASHBOARD) -> Optional[Dict]:
+    """Lee la sección opcional ``modelo`` (de ``src.exportar_modelo``); None si el archivo no existe."""
+    ruta = Path(ruta)
+    if not ruta.exists():
+        print(f"[ADVERTENCIA] Sin {ruta.name}: el dashboard mostrará la pestaña del modelo sin datos "
+              "(corre python main.py o python -m src.exportar_modelo).")
+        return None
+    with open(ruta, encoding="utf-8") as f:
+        modelo = json.load(f)
+    if not isinstance(modelo, dict):
+        raise ContratoInvalido(f"{ruta.name} debe contener un objeto JSON")
+    return modelo
+
+
 def exportar(
     ruta_riesgo: Path = RUTA_RIESGO_COMUNAL,
     ruta_geometria: Path = RUTA_GEOMETRIA_COMUNAL,
+    ruta_modelo: Optional[Path] = RUTA_MODELO_DASHBOARD,
 ) -> Dict:
-    """Lee las entradas desde disco y devuelve el contrato listo para serializar."""
+    """Lee las entradas desde disco y devuelve el contrato listo para serializar.
+
+    Si existe ``ruta_modelo`` se agrega la clave opcional ``modelo``; con
+    ``ruta_modelo=None`` se omite.
+    """
     agg = pd.read_csv(ruta_riesgo)
     contrato = construir_contrato(agg, cargar_geometria(ruta_geometria))
+    modelo = cargar_modelo(ruta_modelo) if ruta_modelo is not None else None
+    if modelo is not None:
+        contrato["modelo"] = modelo
     for aviso in contrato["meta"]["avisos"]:
         print(f"[ADVERTENCIA] {aviso}")
     print(f"[OK] Contrato {ESQUEMA}: {len(contrato['comunas'])} comunas, "
-          f"{len(contrato['series'])} filas, años {contrato['meta']['anios']}")
+          f"{len(contrato['series'])} filas, años {contrato['meta']['anios']}"
+          f"{', con sección modelo' if modelo is not None else ''}")
     return contrato
 
 
@@ -199,10 +224,11 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--riesgo", type=Path, default=RUTA_RIESGO_COMUNAL)
     parser.add_argument("--geometria", type=Path, default=RUTA_GEOMETRIA_COMUNAL)
+    parser.add_argument("--modelo", type=Path, default=RUTA_MODELO_DASHBOARD)
     parser.add_argument("--salida", type=Path, required=True, help="Ruta del JSON a escribir")
     args = parser.parse_args()
 
-    contrato = exportar(args.riesgo, args.geometria)
+    contrato = exportar(args.riesgo, args.geometria, args.modelo)
     args.salida.parent.mkdir(parents=True, exist_ok=True)
     args.salida.write_text(json.dumps(contrato, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"[OK] Guardado: {args.salida}")

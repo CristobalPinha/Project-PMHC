@@ -3,8 +3,9 @@
 Ejecuta el flujo de limpieza reformulado (``src.data_cleaning``) para las
 tres fuentes de datos del proyecto -CASEN, Censo 2017 y Censo 2024- y
 guarda los dataframes resultantes en ``data/processed/``. Luego entrena y
-evalúa los modelos y, como último paso (Fase 5), agrega el riesgo por comuna
-y año y construye el dashboard autocontenido en ``dashboard/dist/``.
+evalúa los modelos, exporta la sección "Modelo y explicación" del dashboard
+(``src.exportar_modelo``) y, como último paso (Fase 5), agrega el riesgo por
+comuna y año y construye el dashboard autocontenido en ``dashboard/dist/``.
 """
 
 import os
@@ -20,7 +21,8 @@ from src.data_cleaning import (
     procesar_censo2024,
     procesar_pipeline_casen,
 )
-from src.explainability import calcular_shap
+from src.explainability import calcular_shap, muestra_shap
+from src.exportar_modelo import exportar_modelo
 from src.features import construir_matriz_ml
 from src.models import entrenar_modelos, evaluar_modelos
 from src.visualization import generar_graficos
@@ -69,13 +71,19 @@ def main() -> None:
         modelos = entrenar_modelos(X_train, y_train)
         resultados = evaluar_modelos(modelos, X_test, y_test)
 
-        shap_values, _ = calcular_shap(modelos["random_forest"], X_test)
-        generar_graficos(resultados, shap_values, X_test, list(X_test.columns))
+        # SHAP sobre una muestra de 3000 filas del test (random_state 42): con el test
+        # completo tardaba ~26 min. La misma muestra se usa en las figuras y en el dashboard.
+        X_shap = muestra_shap(X_test)
+        shap_values, _ = calcular_shap(modelos["random_forest"], X_shap)
+        generar_graficos(resultados, shap_values, X_shap, list(X_shap.columns))
 
         os.makedirs(DIRECTORIO_MODELOS, exist_ok=True)
         joblib.dump(modelos["random_forest"], os.path.join(DIRECTORIO_MODELOS, "rf_model.joblib"))
         joblib.dump(modelos["logistic_regression"], os.path.join(DIRECTORIO_MODELOS, "lr_model.joblib"))
         print(f"[OK] Modelos guardados en: {DIRECTORIO_MODELOS}")
+
+        # Sección "Modelo y explicación" del dashboard (data/output/modelo_dashboard.json).
+        exportar_modelo(modelos=modelos, shap_precalculado=(shap_values, X_shap))
 
     except FileNotFoundError as error:
         print(f"[ERROR] No se pudo construir la matriz ML: {error}")

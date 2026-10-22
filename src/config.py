@@ -17,6 +17,22 @@ DIR_MODELOS = RAIZ / "models"
 
 RUTA_RIESGO_COMUNAL = DIR_OUTPUT / "riesgo_comunal.csv"
 RUTA_PREDICCIONES_OOF = DIR_OUTPUT / "predicciones_oof.csv"
+# Sección "modelo" del dashboard (src.exportar_modelo); exportar_dashboard la incrusta si existe.
+RUTA_MODELO_DASHBOARD = DIR_OUTPUT / "modelo_dashboard.json"
+RUTA_RF_MODELO = DIR_MODELOS / "rf_model.joblib"
+RUTA_LR_MODELO = DIR_MODELOS / "lr_model.joblib"
+DIR_CASEN_CRUDOS = RAIZ / "data" / "raw" / "CASEN"
+
+# --- Reportes del tuning (src.tuning) ----------------------------------------
+DIR_REPORTES = RAIZ / "reports"
+RUTA_TUNING_POR_HOGAR = DIR_REPORTES / "tuning_resultados.json"
+RUTA_TUNING_SIN_AGRUPAR = DIR_REPORTES / "tuning_resultados_sin_agrupar.json"
+
+# --- Explicabilidad -----------------------------------------------------------
+# SHAP (TreeExplainer) sobre todo el test (~18 mil filas) tarda ~26 min; con una
+# muestra aleatoria de 3000 filas la importancia media |SHAP| es estable y tarda
+# unos 4 min. La misma muestra se usa en las figuras y en el dashboard.
+N_MUESTRA_SHAP = 3000
 
 # --- Dominio ---------------------------------------------------------------
 ANIOS_CASEN = (2017, 2022, 2024)

@@ -181,4 +181,6 @@
 
   PMHC.vistas = PMHC.vistas || {};
   Object.assign(PMHC.vistas, { crearEvolucion, crearDispersion });
+  // Utilidades compartidas con otras vistas (p. ej. modelo.js).
+  PMHC.graficos = { el, ejeProporcion, crearGrafico, rem, altoGrafico };
 })(window.PMHC = window.PMHC || {});
