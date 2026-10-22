@@ -68,7 +68,11 @@ N_MIN_CATEGORIA = 100       # categorías con menos personas se agrupan en "Otra
 N_TOP_DEPENDENCIA = 5
 N_TOP_CENSO = 5
 
-VARIABLES_CASEN = ["ten_viv", "allega_int", "allega_ext", "ytotcorh", "r1a", "esc", "edad", "v1", "v2"]
+VARIABLES_CASEN = ["ten_viv", "allega_int", "allega_ext", "ytotcorh", "r1a", "esc", "esc_no_aplica", "edad", "v1", "v2"]
+# Variables construidas en la limpieza (no vienen de un libro de códigos): no se
+# grafican por categoría; el efecto de esc_no_aplica se ve en el tramo
+# "Menores de 15" de la escolaridad.
+DERIVADAS = ["esc_no_aplica"]
 CATEGORICAS = ["ten_viv", "allega_int", "allega_ext", "r1a", "v1", "v2"]
 # Variables sin orden natural: su correlación de Spearman depende del orden de los códigos.
 NOMINALES = ["ten_viv", "r1a", "v1"]
@@ -180,6 +184,7 @@ NOMBRES = {
     "ytotcorh": "Ingreso total del hogar",
     "r1a": "Nacionalidad",
     "esc": "Años de escolaridad",
+    "esc_no_aplica": "Escolaridad no aplica (menor de 15)",
     "edad": "Edad",
     "v1": "Tipo de vivienda",
     "v2": "Material de los muros",
@@ -200,8 +205,11 @@ DICCIONARIO = [
     {"clave": "r1a", "fuente": "CASEN", "nivel": "persona", "tipo": "categórica",
      "descripcion": "Nacionalidad de la persona: chilena exclusiva, chilena y otra, u otra nacionalidad."},
     {"clave": "esc", "fuente": "CASEN", "nivel": "persona", "tipo": "numérica",
-     "descripcion": "Años de escolaridad de la persona. CASEN solo la mide desde los 15 años; en menores de 15 el dato "
-                    "fue imputado durante la limpieza."},
+     "descripcion": "Años de escolaridad de la persona. CASEN solo la mide desde los 15 años: en menores de 15 vale 0 "
+                    "y se lee junto al indicador \"escolaridad no aplica\"."},
+    {"clave": "esc_no_aplica", "fuente": "Construida (CASEN)", "nivel": "persona", "tipo": "binaria",
+     "descripcion": "Indicador construido en la limpieza: 1 si la persona tiene menos de 15 años, edad en que CASEN aún "
+                    "no mide la escolaridad. Evita imputar años de estudio que no existen."},
     {"clave": "edad", "fuente": "CASEN", "nivel": "persona", "tipo": "numérica",
      "descripcion": "Edad de la persona en años cumplidos."},
     {"clave": "v1", "fuente": "CASEN", "nivel": "hogar", "tipo": "categórica",
@@ -333,7 +341,7 @@ def _texto_anios(anios: Sequence[int]) -> str:
 TRAMOS_EDAD = [(0, 14, "0 a 14 años"), (15, 29, "15 a 29 años"), (30, 44, "30 a 44 años"),
                (45, 59, "45 a 59 años"), (60, 200, "60 años o más")]
 TRAMOS_ESC = [(0, 8, "0 a 8 años"), (9, 12, "9 a 12 años"), (13, 16, "13 a 16 años"), (17, 99, "17 años o más")]
-ETIQUETA_ESC_IMPUTADA = "Menores de 15 años (escolaridad imputada)"
+ETIQUETA_ESC_IMPUTADA = "Menores de 15 años (escolaridad no aplica)"
 ETIQUETAS_QUINTIL = ["Quintil 1 (menor ingreso)", "Quintil 2", "Quintil 3", "Quintil 4", "Quintil 5 (mayor ingreso)"]
 
 
@@ -442,7 +450,7 @@ def construir_descriptivo(X: pd.DataFrame, y: pd.Series, contexto: pd.DataFrame)
     salida.append({"clave": "ingreso", "nombre": "Quintil de ingreso del hogar (dentro de cada año)",
                    "categorias": _tramos_numericos(etiquetas, orden, y)})
 
-    # Escolaridad solo desde los 15 años: bajo esa edad CASEN no la mide y el valor es imputado.
+    # Escolaridad solo desde los 15 años: bajo esa edad CASEN no la mide (esc_no_aplica = 1).
     adultos = X["edad"] >= 15
     etiquetas, orden = _etiquetas_tramo("esc", X[adultos], contexto[adultos])
     salida.append({"clave": "esc", "nombre": "Años de escolaridad (personas de 15 años o más)",
@@ -468,7 +476,8 @@ def construir_shap(shap_values: np.ndarray, X_muestra: pd.DataFrame, contexto: p
     importancias = sorted(casen + [censo], key=lambda d: d["importancia"], reverse=True)
 
     dependencia = []
-    for d in sorted(casen, key=lambda d: d["importancia"], reverse=True)[:N_TOP_DEPENDENCIA]:
+    candidatas = [d for d in casen if d["clave"] not in DERIVADAS]
+    for d in sorted(candidatas, key=lambda d: d["importancia"], reverse=True)[:N_TOP_DEPENDENCIA]:
         v = d["clave"]
         if v in CATEGORICAS:
             tramos = _categorias(v, X_muestra[v], contexto["anio"], shap_df[v], n_min=30, usar_shap=True)
@@ -480,8 +489,14 @@ def construir_shap(shap_values: np.ndarray, X_muestra: pd.DataFrame, contexto: p
 
 
 def construir_correlacion(X: pd.DataFrame, y: pd.Series) -> Dict:
-    claves = VARIABLES_CASEN + [TARGET]
-    datos = X[VARIABLES_CASEN].astype(float).assign(**{TARGET: y.astype(float)})
+    # Las variables derivadas (esc_no_aplica = edad < 15) quedan fuera: repetirían la edad en el mapa de calor.
+    originales = [c for c in VARIABLES_CASEN if c not in DERIVADAS]
+    claves = originales + [TARGET]
+    datos = X[originales].astype(float).assign(**{TARGET: y.astype(float)})
+    # Bajo los 15 años la escolaridad no aplica (el modelo recibe 0 más esc_no_aplica = 1): en la
+    # correlación esos ceros se leerían como "cero años de estudio", así que se excluyen. pandas
+    # calcula la correlación con los pares completos, por lo que escolaridad usa solo a los 15 o más.
+    datos.loc[X["edad"] < 15, "esc"] = np.nan
     matriz = datos.corr(method="spearman").loc[claves, claves].to_numpy()
     matriz = np.round((matriz + matriz.T) / 2, 3)
     np.fill_diagonal(matriz, 1.0)
@@ -541,7 +556,7 @@ def construir_validacion(ruta_sin_agrupar: Path = RUTA_TUNING_SIN_AGRUPAR,
 
 
 def contar_objetivo_imputado(dir_crudos: Path = DIR_CASEN_CRUDOS, anios=(2017, 2022, 2024)) -> Optional[Dict[int, int]]:
-    """Personas de la RM sin dato de hacinamiento en el CASEN crudo (la limpieza las imputa). None si no hay crudos."""
+    """Personas de la RM sin dato de hacinamiento en el CASEN crudo (la limpieza las excluye). None si no hay crudos."""
     conteo = {}
     for anio in anios:
         ruta = Path(dir_crudos) / str(anio) / f"casen_{anio}.csv"
@@ -712,27 +727,26 @@ def construir_avisos(X: pd.DataFrame, contexto: pd.DataFrame, revisar_crudos: bo
                 avisos.append(f"{NOMBRES[variable]} ({variable}) = {int(codigo)} es 'No sabe/no responde' "
                               f"({int(n)} personas, {_texto_anios(anios)}); el modelo lo trata como un valor más de la escala.")
 
-    menores = X["edad"] < 15
+    menores = X["esc_no_aplica"] == 1 if "esc_no_aplica" in X else X["edad"] < 15
     if menores.any():
-        valores = X.loc[menores, "esc"].value_counts()
-        avisos.append(f"Escolaridad (esc): CASEN solo la mide desde los 15 años. Las {_miles(menores.sum())} personas "
-                      f"menores de 15 ({_pct(menores.mean())} de la muestra) tienen un valor imputado en la limpieza "
-                      f"(esc = {int(valores.index[0])} en el {_pct(valores.iloc[0] / menores.sum(), 0)} de los casos), "
-                      "así que el modelo puede usar esa combinación como señal de edad. El descriptivo de escolaridad "
-                      "considera solo a personas de 15 años o más.")
+        avisos.append(f"Escolaridad (esc): CASEN solo la mide desde los 15 años. En las {_miles(menores.sum())} personas "
+                      f"menores de 15 ({_pct(menores.mean())} de la muestra) no se imputa: esc vale 0 y el indicador "
+                      "esc_no_aplica vale 1. El descriptivo de escolaridad considera solo a personas de 15 años o más.")
 
     if revisar_crudos:
         conteo = contar_objetivo_imputado()
         if conteo and sum(conteo.values()):
             detalle = ", ".join(f"{n} en {a}" for a, n in conteo.items())
             avisos.append(f"Hacinamiento (variable objetivo): {sum(conteo.values())} personas de la RM no tienen dato en "
-                          f"CASEN ({detalle}) y la limpieza les imputó un valor en vez de excluirlas.")
+                          f"CASEN ({detalle}) y se excluyeron del análisis (la variable objetivo no se imputa).")
 
     avisos.append("El ingreso del hogar (ytotcorh) está en pesos nominales de cada año: los quintiles se calculan "
                   "dentro de cada año y el modelo lo usa sin deflactar.")
     avisos.append("Las tasas son de personas encuestadas, sin factor de expansión: describen la muestra, no la población.")
     avisos.append("En tenencia, tipo de vivienda y nacionalidad los códigos no tienen orden natural: su correlación de "
                   "Spearman depende de la numeración y debe leerse solo como indicio.")
+    avisos.append("La correlación de Spearman de la escolaridad se calcula solo con personas de 15 años o más, porque "
+                  "bajo esa edad CASEN no la mide.")
     if n_test:
         avisos.append(f"SHAP se calculó sobre una muestra aleatoria de {_miles(n_shap)} de las {_miles(n_test)} personas "
                       "del conjunto de prueba (random_state 42).")

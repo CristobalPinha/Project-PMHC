@@ -161,7 +161,7 @@ COLUMNAS_UTILES: Dict[str, str] = {
     'allega_ext': 'Allegamiento externo',
     'ytotcorh': 'Ingreso total del hogar corregido',
     'r1a': 'Nacionalidad',
-    'esc': 'Años de escolaridad',
+    'esc': 'Años de escolaridad (desde los 15 años; ver tratar_escolaridad_menores)',
     'edad': 'Edad de la persona',
     'v1': 'Tipo de vivienda',
     'v2': 'Materialidad de muros',
@@ -186,22 +186,27 @@ TIPOS_DATOS: Dict[str, str] = {
     'hh_d_hacina': 'Int64',
 }
 
-# Schema evolution: homologa nombres de variables que cambian entre oleadas
-# CASEN. CASEN 2022 introduce nomenclatura de cuestionario ("p2_tipo_vivienda",
-# "p4a_mat_paredes", "p12_tenencia_viv") que reemplaza los nombres cortos
-# usados en oleadas previas (v1, v2, ten_viv).
+# Schema evolution: homologa nombres de variables entre oleadas CASEN.
+# Verificado contra las bases oficiales (Observatorio Social, STATA):
+# - 'hh_d_hacina_2015' (hacinamiento, metodología 2015) viene con ese nombre en
+#   2017, 2022 y 2024, y se usa como variable objetivo 'hh_d_hacina'.
+# - 'o' es el número de persona en 2017; 2022 y 2024 ya traen 'id_persona'.
+# Las bases 2022 y 2024 traen v1, v2 y ten_viv con los mismos nombres que 2017
+# (no usan la nomenclatura de cuestionario p2_/p4a_/p12_), así que no requieren
+# renombre.
 ESQUEMA_ESTANDAR: Dict[str, str] = {
     'o': 'id_persona',
     'hh_d_hacina_2015': 'hh_d_hacina',
-    'p2_tipo_vivienda': 'v1',
-    'p4a_mat_paredes': 'v2',
-    'p12_tenencia_viv': 'ten_viv',
 }
 
 # Clasificación de variables para imputación correcta.
 # Categóricas codificadas -> KNNImputer / Moda. Continuas reales -> mediana.
-CASEN_VARS_CATEGORICAS: List[str] = ['region', 'ten_viv', 'r1a', 'v1', 'v2', 'hh_d_hacina']
+# La variable objetivo (hh_d_hacina) no se imputa nunca: las personas sin dato
+# se excluyen (excluir_objetivo_faltante). La escolaridad tiene un tratamiento
+# propio para menores de 15 años (tratar_escolaridad_menores).
+CASEN_VARS_CATEGORICAS: List[str] = ['region', 'ten_viv', 'r1a', 'v1', 'v2']
 CASEN_VARS_CONTINUAS: List[str] = ['ytotcorh', 'esc', 'edad', 'allega_int', 'allega_ext']
+EDAD_MINIMA_ESCOLARIDAD = 15   # CASEN mide los años de escolaridad desde los 15 años
 
 
 def cargar_casen(ruta: str) -> Optional[pd.DataFrame]:
@@ -303,6 +308,46 @@ def validar_rangos(df: pd.DataFrame) -> pd.DataFrame:
                 print(f"[LIMPIEZA] {invalidos.sum()} registros con {col} < 0 -> NaN")
                 df.loc[invalidos, col] = pd.NA
 
+    return df
+
+
+def excluir_objetivo_faltante(df: pd.DataFrame) -> pd.DataFrame:
+    """Excluye a las personas sin dato de hacinamiento: la variable objetivo no se imputa."""
+    if 'hh_d_hacina' not in df.columns:
+        return df
+    sin_dato = df['hh_d_hacina'].isna()
+    if sin_dato.any():
+        print(f"[LIMPIEZA] {int(sin_dato.sum())} registros sin dato de hacinamiento (variable objetivo) -> excluidos")
+    return df[~sin_dato].copy()
+
+
+def tratar_escolaridad_menores(df: pd.DataFrame) -> pd.DataFrame:
+    """Trata de forma explícita la escolaridad de los menores de 15 años.
+
+    CASEN mide los años de escolaridad solo desde los 15 años, así que en los
+    menores el dato falta por diseño, no por falta de respuesta. Imputarles la
+    mediana (12 años) crea combinaciones imposibles. En su lugar:
+
+    - ``esc_no_aplica`` = 1 para menores de 15 y 0 para el resto (indicador
+      explícito que el modelo puede usar);
+    - ``esc`` = 0 en los menores de 15, valor que solo se lee junto al indicador;
+    - a las personas de 15 años o más sin dato se les imputa la mediana de las
+      personas de 15 años o más (no la de toda la muestra).
+    """
+    if 'esc' not in df.columns or 'edad' not in df.columns:
+        return df
+    menores = df['edad'] < EDAD_MINIMA_ESCOLARIDAD
+    menores = menores.fillna(False).astype(bool)
+    df['esc_no_aplica'] = menores.astype('Int64')
+
+    sin_dato_adultos = ~menores & df['esc'].isna()
+    if sin_dato_adultos.any():
+        mediana = df.loc[~menores, 'esc'].median()
+        df.loc[sin_dato_adultos, 'esc'] = mediana
+        print(f"[LIMPIEZA] {int(sin_dato_adultos.sum())} personas de 15 años o más sin escolaridad -> mediana de ese grupo ({mediana})")
+
+    df.loc[menores, 'esc'] = 0
+    print(f"[LIMPIEZA] {int(menores.sum())} menores de 15: escolaridad no aplica (esc = 0, esc_no_aplica = 1)")
     return df
 
 
@@ -423,6 +468,8 @@ def procesar_casen(ano: int, ruta_entrada: Optional[str] = None) -> Optional[pd.
     detectar_codigos_casen(df)
 
     df = validar_rangos(df)
+    df = excluir_objetivo_faltante(df)
+    df = tratar_escolaridad_menores(df)
     df = imputar_valores_faltantes_casen(df)
     df = validar_coherencia_logica_casen(df)
 

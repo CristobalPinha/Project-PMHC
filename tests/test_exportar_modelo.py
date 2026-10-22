@@ -138,12 +138,32 @@ def test_quintil_por_hogar_y_por_anio():
 def test_correlacion_simetrica_con_diagonal_1():
     rng = np.random.default_rng(1)
     X = pd.DataFrame(rng.integers(0, 5, size=(500, len(VARIABLES_CASEN))), columns=VARIABLES_CASEN)
+    X["edad"] = rng.integers(0, 90, 500)
     y = pd.Series(rng.integers(0, 2, 500))
     c = construir_correlacion(X, y)
     m = np.array(c["matriz"])
     assert m.shape == (10, 10) and c["claves"][-1] == TARGET
+    assert "esc_no_aplica" not in c["claves"]
     assert np.allclose(m, m.T) and np.allclose(np.diag(m), 1.0)
     assert np.all(np.abs(m) <= 1)
+
+
+def test_correlacion_de_escolaridad_excluye_a_los_menores_de_15():
+    rng = np.random.default_rng(2)
+    n = 2000
+    edad = rng.integers(0, 90, n)
+    esc = np.where(edad < 15, 0, rng.integers(0, 18, n))          # menores: 0 por "no aplica"
+    y = pd.Series(np.where(edad < 15, rng.random(n) < 0.5, rng.random(n) < 0.05).astype(int))
+    X = pd.DataFrame(0, index=range(n), columns=VARIABLES_CASEN)
+    X["edad"], X["esc"] = edad, esc
+    X["esc_no_aplica"] = (edad < 15).astype(int)
+    c = construir_correlacion(X, y)
+    r_esc = c["matriz"][c["claves"].index("esc")][c["claves"].index(TARGET)]
+    # Entre personas de 15 años o más la escolaridad no se asocia con y (aquí es independiente).
+    assert abs(r_esc) < 0.1
+    # Con los ceros de los menores incluidos saldría una correlación negativa fuerte.
+    r_con_ceros = pd.Series(esc).corr(y, method="spearman")
+    assert r_con_ceros < -0.1
 
 
 def test_validacion_lee_los_json_y_avisa_si_faltan(tmp_path):

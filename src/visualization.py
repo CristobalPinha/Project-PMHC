@@ -18,6 +18,7 @@ NOMBRES_ES: Dict[str, str] = {
     # esc y edad son de cada persona (CASEN tiene una fila por persona), no del jefe de hogar.
     "esc": "Años de escolaridad (persona)",
     "edad": "Edad (persona)",
+    "esc_no_aplica": "Escolaridad no aplica (menor de 15)",
     "v1": "Tipo de vivienda",
     "v2": "Materialidad muros",
 }

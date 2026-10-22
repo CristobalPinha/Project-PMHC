@@ -53,9 +53,11 @@ def test_id_hogar_no_es_variable_predictiva():
 @requiere_datos
 def test_matriz_aleatoria_sin_hogares_compartidos():
     X_tr, X_val, X_te, y_tr, y_val, y_te, g_tr = construir_matriz_ml(aplicar_smote=False, devolver_grupos=True)
-    assert X_tr.shape[1] == 67
-    assert "id_hogar" not in X_tr.columns
-    assert len(X_tr) + len(X_val) + len(X_te) == 121933
+    # 9 variables CASEN + indicador esc_no_aplica + 58 del Censo 2017
+    assert X_tr.shape[1] == 68
+    assert "id_hogar" not in X_tr.columns and "esc_no_aplica" in X_tr.columns
+    # 121.933 personas de la RM menos 410 sin dato de hacinamiento (excluidas)
+    assert len(X_tr) + len(X_val) + len(X_te) == 121523
     # Reconstruir los grupos de val y test para comprobar que no comparten hogares con train.
     from src.features import _construir_dataframe_unido
     grupos = grupos_hogar(_construir_dataframe_unido())
@@ -69,7 +71,7 @@ def test_matriz_aleatoria_sin_hogares_compartidos():
 @requiere_datos
 def test_matriz_temporal_prueba_en_2024():
     X_tr, X_val, X_te, y_tr, y_val, y_te, g_tr = construir_matriz_ml_temporal(aplicar_smote=False, devolver_grupos=True)
-    assert len(X_te) == 40658
+    assert len(X_te) == 40609   # CASEN 2024 RM: 40.658 personas menos 49 sin dato de hacinamiento
     assert all(g.startswith(("2017-", "2022-")) for g in g_tr)
 
 

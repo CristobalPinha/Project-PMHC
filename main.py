@@ -44,8 +44,8 @@ def guardar_dataframe(df: Optional[pd.DataFrame], nombre_archivo: str) -> Option
     return ruta
 
 
-def main() -> None:
-    """Ejecuta el pipeline completo de limpieza y exporta los resultados."""
+def limpiar_fuentes() -> None:
+    """Limpia CASEN, Censo 2017 y Censo 2024 y guarda los CSV en ``data/processed/``."""
 
     # --- CASEN (2017, 2022, 2024) -----------------------------------------
     resultados_casen = procesar_pipeline_casen([2017, 2022, 2024])
@@ -62,6 +62,18 @@ def main() -> None:
         guardar_dataframe(df_censo2024, "censo2024_rm_matrices_comunales.csv")
     except FileNotFoundError as error:
         print(f"[ERROR] {error}")
+
+
+def main(limpiar: bool = True) -> None:
+    """Ejecuta el pipeline completo y exporta los resultados.
+
+    Con ``limpiar=False`` reutiliza los CSV de ``data/processed/`` y corre solo
+    modelos, explicabilidad y dashboard.
+    """
+    if limpiar:
+        limpiar_fuentes()
+    else:
+        print(f"[OK] Limpieza omitida: se usan los CSV de {DIRECTORIO_PROCESADOS}/")
 
     # --- Integración, modelado y explicabilidad -----------------------------
     try:
@@ -98,4 +110,10 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Pipeline PMHC: limpieza, modelos, explicabilidad y dashboard.")
+    parser.add_argument("--sin-limpieza", action="store_true",
+                        help="Reutiliza los CSV de data/processed/ y corre solo modelos, explicabilidad y dashboard "
+                             "(se ahorran ~10 min del Censo 2017 cuando la limpieza no cambió).")
+    main(limpiar=not parser.parse_args().sin_limpieza)
