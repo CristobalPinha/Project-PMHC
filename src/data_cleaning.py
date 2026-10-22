@@ -358,8 +358,19 @@ def derivar_comuna_desde_estrato(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def eliminar_llaves_primarias(df: pd.DataFrame) -> pd.DataFrame:
-    """Elimina folio, id_persona y estrato (no predictivos; comuna ya derivada)."""
-    columnas_a_eliminar = ['folio', 'id_persona', 'estrato']
+    """Elimina id_persona y estrato (no predictivos; comuna ya derivada) y conserva el hogar.
+
+    ``folio`` se conserva como ``id_hogar``: no es una variable predictiva (está
+    en ``src.features.COLUMNAS_NO_PREDICTIVAS``), pero se necesita para que la
+    validación agrupe a todas las personas de un mismo hogar en el mismo fold.
+    Sin esa agrupación, las variables del hogar (ingreso, tenencia, tipo de
+    vivienda) se repiten entre entrenamiento y prueba y el desempeño se infla.
+    """
+    if 'folio' in df.columns:
+        df = df.rename(columns={'folio': 'id_hogar'})
+        print(f"[OK] 'folio' conservado como 'id_hogar': {df['id_hogar'].nunique()} hogares")
+
+    columnas_a_eliminar = ['id_persona', 'estrato']
     presentes = [col for col in columnas_a_eliminar if col in df.columns]
 
     if presentes:

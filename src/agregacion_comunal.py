@@ -6,8 +6,10 @@ Genera ``data/output/riesgo_comunal.csv`` con un registro por comuna y año
 Decisiones de método:
 
 - **Predicciones fuera de muestra (out-of-fold).** Cada persona recibe la
-  probabilidad que le asigna un Random Forest que NO la vio al entrenar
-  (validación cruzada estratificada k=5). SMOTE se aplica solo dentro de cada
+  probabilidad que le asigna un Random Forest que NO vio su hogar al entrenar
+  (validación cruzada estratificada por hogar, k=5: todas las personas de un
+  hogar caen en el mismo fold, porque comparten la variable objetivo y las
+  variables de vivienda). SMOTE se aplica solo dentro de cada
   fold de entrenamiento, igual que en ``src.features``. Los hiperparámetros son
   los mismos de ``models/rf_model.joblib``.
 - **Calibración.** El modelo se entrena con clases balanceadas 50/50 (SMOTE),
@@ -31,10 +33,10 @@ from imblearn.over_sampling import SMOTE
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.isotonic import IsotonicRegression
 from sklearn.metrics import roc_auc_score
-from sklearn.model_selection import StratifiedKFold
+from sklearn.model_selection import StratifiedGroupKFold
 
 from src.config import DIR_OUTPUT, RUTA_PREDICCIONES_OOF, RUTA_RIESGO_COMUNAL
-from src.features import RANDOM_STATE, _construir_dataframe_unido, _separar_X_y
+from src.features import RANDOM_STATE, _construir_dataframe_unido, _separar_X_y, grupos_hogar
 
 N_FOLDS = 5
 RUTA_SALIDA = RUTA_RIESGO_COMUNAL
@@ -43,12 +45,12 @@ RF_PARAMS = dict(n_estimators=300, max_depth=12, class_weight="balanced",
                  random_state=RANDOM_STATE, n_jobs=-1)
 
 
-def predicciones_fuera_de_muestra(X: pd.DataFrame, y: pd.Series):
+def predicciones_fuera_de_muestra(X: pd.DataFrame, y: pd.Series, grupos: pd.Series):
     """Probabilidad out-of-fold de hacinamiento crítico para cada fila y el fold de cada una."""
     proba = np.zeros(len(y))
     fold = np.zeros(len(y), dtype=int)
-    cv = StratifiedKFold(n_splits=N_FOLDS, shuffle=True, random_state=RANDOM_STATE)
-    for k, (tr, te) in enumerate(cv.split(X, y), start=1):
+    cv = StratifiedGroupKFold(n_splits=N_FOLDS, shuffle=True, random_state=RANDOM_STATE)
+    for k, (tr, te) in enumerate(cv.split(X, y, groups=grupos), start=1):
         fold[te] = k
         t0 = time.time()
         X_tr, y_tr = SMOTE(random_state=RANDOM_STATE).fit_resample(X.iloc[tr], y.iloc[tr])
@@ -74,11 +76,13 @@ def main() -> None:
     df = _construir_dataframe_unido()
     X, y = _separar_X_y(df)
     meta = df.loc[X.index, ["comuna", "comuna_nombre", "anio"]].reset_index(drop=True)
+    grupos = grupos_hogar(df).loc[X.index].reset_index(drop=True)
     X, y = X.reset_index(drop=True), y.reset_index(drop=True)
     prevalencia = float(y.mean())
-    print(f"[OK] Matriz: {X.shape[0]} filas x {X.shape[1]} features, prevalencia {prevalencia:.4f}", flush=True)
+    print(f"[OK] Matriz: {X.shape[0]} filas x {X.shape[1]} features, prevalencia {prevalencia:.4f}, "
+          f"{grupos.nunique()} hogares", flush=True)
 
-    proba, fold = predicciones_fuera_de_muestra(X, y)
+    proba, fold = predicciones_fuera_de_muestra(X, y, grupos)
     proba_aj = calibrar_cruzado(proba, y, fold)
     print(f"[OK] AUC-ROC out-of-fold global: {roc_auc_score(y, proba):.4f} | "
           f"prob. calibrada media {proba_aj.mean():.4f} vs prevalencia {prevalencia:.4f}", flush=True)

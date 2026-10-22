@@ -6,6 +6,11 @@ Complementa a ``src.models`` (modelos base, Fase 3.2): aplica
 con validación cruzada estratificada (k=5), tal como se comprometió en el
 Anteproyecto. Resuelve además tres pendientes observados en la revisión del TT1:
 
+- **Validación por hogar.** Cada fila es una persona, pero la variable objetivo
+  y las de vivienda son del hogar. Los folds (``StratifiedGroupKFold``) y los
+  splits mantienen a todas las personas de un hogar del mismo lado; si no, un
+  árbol profundo "reconoce" el hogar y la CV premia la memorización (en la
+  corrida sin agrupar, el RF elegido tuvo AUC 0,94 en CV y 0,74 en 2024).
 - **Balanceo sin filtración.** SMOTE se aplica *dentro* de cada fold (pipeline de
   imbalanced-learn), nunca antes de la validación cruzada: si se sobremuestrea
   primero, los ejemplos sintéticos de un registro caen en los folds de
@@ -44,7 +49,7 @@ from sklearn.metrics import (
     recall_score,
     roc_auc_score,
 )
-from sklearn.model_selection import GridSearchCV, RandomizedSearchCV, StratifiedKFold
+from sklearn.model_selection import GridSearchCV, RandomizedSearchCV, StratifiedGroupKFold
 
 from src.features import construir_matriz_ml, construir_matriz_ml_temporal
 from src.models import RANDOM_STATE, construir_pipeline_lr
@@ -84,12 +89,13 @@ def _nombre_balanceo(params: Dict) -> str:
     return next(n for n, (p, w) in BALANCEOS.items() if p == paso and w == peso)
 
 
-def _cv() -> StratifiedKFold:
-    return StratifiedKFold(n_splits=N_FOLDS, shuffle=True, random_state=RANDOM_STATE)
+def _cv() -> StratifiedGroupKFold:
+    return StratifiedGroupKFold(n_splits=N_FOLDS, shuffle=True, random_state=RANDOM_STATE)
 
 
-def optimizar_random_forest(X_train: pd.DataFrame, y_train: pd.Series, n_iter: int = N_ITER_RF) -> RandomizedSearchCV:
-    """Búsqueda aleatoria de hiperparámetros y balanceo para Random Forest (CV estratificada k=5)."""
+def optimizar_random_forest(X_train: pd.DataFrame, y_train: pd.Series, grupos: pd.Series,
+                            n_iter: int = N_ITER_RF) -> RandomizedSearchCV:
+    """Búsqueda aleatoria de hiperparámetros y balanceo para Random Forest (CV estratificada por hogar, k=5)."""
     espacio = {
         "clf__n_estimators": [200, 300, 400, 600],
         "clf__max_depth": [4, 6, 8, 12, None],
@@ -105,16 +111,16 @@ def optimizar_random_forest(X_train: pd.DataFrame, y_train: pd.Series, n_iter: i
         pipe, _espacio_con_balanceo(espacio), n_iter=n_iter, scoring=SCORING, refit=REFIT,
         cv=_cv(), random_state=RANDOM_STATE, n_jobs=N_JOBS, verbose=1,
     )
-    return busqueda.fit(X_train, y_train)
+    return busqueda.fit(X_train, y_train, groups=grupos)
 
 
-def optimizar_regresion_logistica(X_train: pd.DataFrame, y_train: pd.Series) -> GridSearchCV:
-    """Búsqueda en grilla de C y del balanceo para Regresión Logística (CV estratificada k=5)."""
+def optimizar_regresion_logistica(X_train: pd.DataFrame, y_train: pd.Series, grupos: pd.Series) -> GridSearchCV:
+    """Búsqueda en grilla de C y del balanceo para Regresión Logística (CV estratificada por hogar, k=5)."""
     pipe = PipelineImb([("balanceo", SMOTE(random_state=RANDOM_STATE)), *construir_pipeline_lr().steps])
     espacio = {"clf__C": [0.01, 0.03, 0.1, 0.3, 1.0, 3.0, 10.0]}
     busqueda = GridSearchCV(pipe, _espacio_con_balanceo(espacio), scoring=SCORING, refit=REFIT,
                             cv=_cv(), n_jobs=N_JOBS)
-    return busqueda.fit(X_train, y_train)
+    return busqueda.fit(X_train, y_train, groups=grupos)
 
 
 def modelo_entrega_final() -> PipelineImb:
@@ -174,8 +180,8 @@ def _resumen_busqueda(busqueda) -> Dict[str, object]:
 
 def ejecutar_esquema(nombre: str, datos: Tuple) -> Dict[str, object]:
     """Optimiza ambos modelos sobre train (CV), ajusta el umbral en validación y evalúa en test."""
-    X_train, X_val, X_test, y_train, y_val, y_test = datos
-    print(f"\n{'=' * 70}\n{nombre}: train={len(X_train)} val={len(X_val)} test={len(X_test)} "
+    X_train, X_val, X_test, y_train, y_val, y_test, g_train = datos
+    print(f"\n{'=' * 70}\n{nombre}: train={len(X_train)} ({g_train.nunique()} hogares) val={len(X_val)} test={len(X_test)} "
           f"(positivos test {y_test.mean():.2%})\n{'=' * 70}", flush=True)
     salida = {"n": {"train": len(X_train), "val": len(X_val), "test": len(X_test)}, "modelos": {}}
 
@@ -186,7 +192,7 @@ def ejecutar_esquema(nombre: str, datos: Tuple) -> Dict[str, object]:
 
     for clave, funcion in (("random_forest", optimizar_random_forest), ("regresion_logistica", optimizar_regresion_logistica)):
         t0 = time.time()
-        busqueda = funcion(X_train, y_train)
+        busqueda = funcion(X_train, y_train, g_train)
         salida["modelos"][clave] = {**_resumen_busqueda(busqueda),
                                     "evaluacion": evaluar(busqueda.best_estimator_, X_val, y_val, X_test, y_test),
                                     "segundos": round(time.time() - t0)}
@@ -198,11 +204,11 @@ def ejecutar_esquema(nombre: str, datos: Tuple) -> Dict[str, object]:
 def main() -> None:
     resultados = {
         "config": {"n_folds": N_FOLDS, "n_iter_rf": N_ITER_RF, "refit": REFIT, "scoring": list(SCORING),
-                   "random_state": RANDOM_STATE},
-        "aleatorio": ejecutar_esquema("Split aleatorio estratificado 70/15/15",
-                                      construir_matriz_ml(aplicar_smote=False)),
+                   "random_state": RANDOM_STATE, "validacion": "StratifiedGroupKFold por hogar"},
+        "aleatorio": ejecutar_esquema("Split aleatorio por hogar 70/15/15",
+                                      construir_matriz_ml(aplicar_smote=False, devolver_grupos=True)),
         "temporal": ejecutar_esquema("Split temporal: train 2017+2022, test 2024",
-                                     construir_matriz_ml_temporal(aplicar_smote=False)),
+                                     construir_matriz_ml_temporal(aplicar_smote=False, devolver_grupos=True)),
     }
     RUTA_RESULTADOS.parent.mkdir(parents=True, exist_ok=True)
     RUTA_RESULTADOS.write_text(json.dumps(resultados, ensure_ascii=False, indent=2, default=str), encoding="utf-8")

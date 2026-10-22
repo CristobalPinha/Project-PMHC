@@ -7,7 +7,7 @@ prepara los conjuntos de entrenamiento/validación/prueba para el modelado
 
 Ofrece dos esquemas de split:
 
-- :func:`construir_matriz_ml` — aleatorio estratificado (70/15/15), mezclando
+- :func:`construir_matriz_ml` — aleatorio por hogar (70/15/15), mezclando
   las tres oleadas.
 - :func:`construir_matriz_ml_temporal` — entrena con 2017+2022 y prueba en
   2024 (año que el modelo nunca vio), para auditar estabilidad temporal.
@@ -17,7 +17,7 @@ from typing import List, Tuple
 
 import pandas as pd
 from imblearn.over_sampling import SMOTE
-from sklearn.model_selection import train_test_split
+from sklearn.model_selection import GroupShuffleSplit
 
 RANDOM_STATE = 42
 DIRECTORIO_PROCESADOS = "data/processed"
@@ -30,7 +30,7 @@ RUTAS_CASEN = {
 RUTA_CENSO2017 = f"{DIRECTORIO_PROCESADOS}/censo2017_rm_distribucion_comunal.csv"
 
 TARGET = "hh_d_hacina"
-COLUMNAS_NO_PREDICTIVAS = ["region", "estrato", "comuna", "comuna_nombre", "anio", "COMUNA", "COMUNA_NOMBRE"]
+COLUMNAS_NO_PREDICTIVAS = ["region", "estrato", "comuna", "comuna_nombre", "anio", "COMUNA", "COMUNA_NOMBRE", "id_hogar"]
 
 
 def _cargar_casen_consolidado(rutas: dict = RUTAS_CASEN) -> pd.DataFrame:
@@ -105,13 +105,37 @@ def _separar_X_y(df: pd.DataFrame) -> Tuple[pd.DataFrame, pd.Series]:
     return X.loc[filas_validas], y.loc[filas_validas]
 
 
+def grupos_hogar(df: pd.DataFrame) -> pd.Series:
+    """Identificador de hogar por fila (``anio-id_hogar``), para validar sin repartir hogares.
+
+    Cada fila de CASEN es una persona, pero la variable objetivo y las variables
+    de vivienda son del hogar y se repiten entre sus integrantes. Si un hogar
+    queda repartido entre entrenamiento y prueba, el modelo puede reconocerlo
+    en vez de predecir. Si los CSV no traen ``id_hogar`` (procesados antiguos),
+    cada persona queda como su propio grupo y se avisa.
+    """
+    if "id_hogar" not in df.columns:
+        print("[ADVERTENCIA] Sin 'id_hogar': la validación no puede agrupar por hogar "
+              "(regenera los CASEN procesados con main.py).")
+        return pd.Series(df.index.astype(str), index=df.index, name="grupo")
+    return (df["anio"].astype(str) + "-" + df["id_hogar"].astype("int64").astype(str)).rename("grupo")
+
+
+def _separar_por_hogar(X, y, grupos, proporcion: float, random_state: int):
+    """Separa (X, y, grupos) en dos partes sin repartir hogares; la segunda tiene ~``proporcion`` de los hogares."""
+    divisor = GroupShuffleSplit(n_splits=1, test_size=proporcion, random_state=random_state)
+    a, b = next(divisor.split(X, y, groups=grupos))
+    return X.iloc[a], X.iloc[b], y.iloc[a], y.iloc[b], grupos.iloc[a], grupos.iloc[b]
+
+
 def construir_matriz_ml(
     test_size: float = 0.15,
     val_size: float = 0.15,
     random_state: int = RANDOM_STATE,
     aplicar_smote: bool = True,
-) -> Tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.Series, pd.Series, pd.Series]:
-    """Construye la matriz de features (split aleatorio estratificado) y balancea con SMOTE.
+    devolver_grupos: bool = False,
+) -> Tuple[pd.DataFrame, ...]:
+    """Construye la matriz de features (split aleatorio por hogar) y balancea con SMOTE.
 
     Retorna ``(X_train, X_val, X_test, y_train, y_val, y_test)``, donde
     ``X_train``/``y_train`` ya están balanceados con SMOTE (~8-10% positivos
@@ -119,27 +143,35 @@ def construir_matriz_ml(
     clases, ya que SMOTE nunca debe aplicarse fuera del conjunto de
     entrenamiento.
 
+    El split 70/15/15 se hace por hogares (todas las personas de un hogar
+    quedan en el mismo conjunto); con ~13 mil hogares por año la prevalencia
+    de cada conjunto queda prácticamente igual a la global.
+
     Con ``aplicar_smote=False`` el train se entrega sin balancear: lo usa
-    ``src.tuning``, que aplica SMOTE dentro de cada fold de la validación
-    cruzada para no filtrar ejemplos sintéticos hacia los folds de validación.
+    ``src.tuning``, que aplica el balanceo dentro de cada fold de la validación
+    cruzada. Con ``devolver_grupos=True`` (solo sin SMOTE) se agrega al final
+    el identificador de hogar de cada fila de train, para esa validación.
     """
+    if devolver_grupos and aplicar_smote:
+        raise ValueError("devolver_grupos requiere aplicar_smote=False (SMOTE crea filas sin hogar)")
+
     df = _construir_dataframe_unido()
     X, y = _separar_X_y(df)
+    grupos = grupos_hogar(df).loc[X.index]
     print(f"[OK] Matriz ML final: {X.shape[0]} registros, {X.shape[1]} features "
-          f"({y.mean() * 100:.2f}% positivos)")
+          f"({y.mean() * 100:.2f}% positivos), {grupos.nunique()} hogares")
 
-    # Split estratificado 70% train / 15% val / 15% test.
-    X_train, X_temp, y_train, y_temp = train_test_split(
-        X, y, test_size=(val_size + test_size), stratify=y, random_state=random_state,
-    )
-    proporcion_test = test_size / (val_size + test_size)
-    X_val, X_test, y_val, y_test = train_test_split(
-        X_temp, y_temp, test_size=proporcion_test, stratify=y_temp, random_state=random_state,
-    )
+    # Split por hogar 70% train / 15% val / 15% test.
+    X_train, X_temp, y_train, y_temp, g_train, g_temp = _separar_por_hogar(
+        X, y, grupos, val_size + test_size, random_state)
+    X_val, X_test, y_val, y_test, _, _ = _separar_por_hogar(
+        X_temp, y_temp, g_temp, test_size / (val_size + test_size), random_state)
 
-    print(f"[OK] Split aleatorio: train={len(X_train)}, val={len(X_val)}, test={len(X_test)}")
+    print(f"[OK] Split aleatorio por hogar: train={len(X_train)}, val={len(X_val)}, test={len(X_test)} "
+          f"(positivos {y_train.mean():.2%} / {y_val.mean():.2%} / {y_test.mean():.2%})")
     if not aplicar_smote:
-        return X_train, X_val, X_test, y_train, y_val, y_test
+        salida = (X_train, X_val, X_test, y_train, y_val, y_test)
+        return salida + (g_train,) if devolver_grupos else salida
 
     smote = SMOTE(random_state=random_state)
     X_train, y_train = smote.fit_resample(X_train, y_train)
@@ -153,7 +185,8 @@ def construir_matriz_ml_temporal(
     val_size: float = 0.15,
     random_state: int = RANDOM_STATE,
     aplicar_smote: bool = True,
-) -> Tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.Series, pd.Series, pd.Series]:
+    devolver_grupos: bool = False,
+) -> Tuple[pd.DataFrame, ...]:
     """Construye la matriz de features con split temporal: entrena con 2017+2022, prueba en 2024.
 
     A diferencia de :func:`construir_matriz_ml` (split aleatorio), aquí el
@@ -164,9 +197,15 @@ def construir_matriz_ml_temporal(
     Retorna ``(X_train, X_val, X_test, y_train, y_val, y_test)`` con la misma
     estructura que :func:`construir_matriz_ml`: ``X_train``/``y_train``
     balanceados con SMOTE, ``X_val`` (recorte de 2017+2022) y ``X_test``
-    (2024 completo) con la distribución real de clases.
+    (2024 completo) con la distribución real de clases. La separación entre
+    train y val dentro de 2017+2022 también es por hogar; ``devolver_grupos``
+    funciona igual que en :func:`construir_matriz_ml`.
     """
+    if devolver_grupos and aplicar_smote:
+        raise ValueError("devolver_grupos requiere aplicar_smote=False (SMOTE crea filas sin hogar)")
+
     df = _construir_dataframe_unido()
+    grupos = grupos_hogar(df)
 
     mascara_train_pool = df["anio"].isin([2017, 2022])
     mascara_test = df["anio"] == 2024
@@ -180,12 +219,12 @@ def construir_matriz_ml_temporal(
     print(f"[OK] Matriz ML temporal: train_pool(2017+2022)={len(X_pool)}, test(2024)={len(X_test)} "
           f"({y_test.mean() * 100:.2f}% positivos en test)")
 
-    X_train, X_val, y_train, y_val = train_test_split(
-        X_pool, y_pool, test_size=val_size, stratify=y_pool, random_state=random_state,
-    )
+    X_train, X_val, y_train, y_val, g_train, _ = _separar_por_hogar(
+        X_pool, y_pool, grupos.loc[X_pool.index], val_size, random_state)
     print(f"[OK] Split temporal: train={len(X_train)}, val={len(X_val)}, test={len(X_test)}")
     if not aplicar_smote:
-        return X_train, X_val, X_test, y_train, y_val, y_test
+        salida = (X_train, X_val, X_test, y_train, y_val, y_test)
+        return salida + (g_train,) if devolver_grupos else salida
 
     smote = SMOTE(random_state=random_state)
     X_train, y_train = smote.fit_resample(X_train, y_train)
