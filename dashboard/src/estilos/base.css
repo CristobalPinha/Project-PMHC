@@ -66,11 +66,28 @@ a { color: var(--acento); text-underline-offset: 0.15em; }
    query (que usa el tamaño de letra inicial del navegador), estas bases crecen
    con el control de tamaño de texto, así que con texto grande las columnas
    pasan a una sola antes de que el contenido se desborde. */
-.principal, .secundaria { display: flex; flex-wrap: wrap; gap: var(--e-5); align-items: flex-start; }
+.principal { display: flex; flex-wrap: wrap; gap: var(--e-5); align-items: stretch; }
 .principal > .bloque-mapa { flex: 7 1 30rem; }
 .principal > .lateral { flex: 5 1 26rem; }
-.secundaria > * { flex: 1 1 24rem; }
 .lateral { display: flex; flex-direction: column; gap: var(--e-5); min-width: 0; }
+.lateral > :last-child { flex: 1 1 auto; }   /* la tabla absorbe la diferencia de alto con el mapa */
+
+/* Gráficos inferiores: grilla con subgrid, para que títulos, leyendas y
+   gráficos de ambas tarjetas queden en las mismas filas y a la misma altura. */
+.secundaria {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  gap: var(--e-5);
+}
+.secundaria > .bloque {
+  display: grid;
+  grid-row: span 3;
+  grid-template-rows: subgrid;
+  /* columna que puede encogerse: si no, el SVG (dibujado con ancho fijo en px)
+     fijaría el ancho de la tarjeta y el gráfico nunca se redibujaría más angosto */
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: 0;   /* el subgrid no hereda la separación entre tarjetas */
+}
 
 @media (max-width: 40rem) {
   .contenedor { padding: var(--e-5) var(--e-4) var(--e-6); gap: var(--e-4); }

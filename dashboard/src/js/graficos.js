@@ -12,6 +12,11 @@
   const f = PMHC.formato;
   const SVG_NS = 'http://www.w3.org/2000/svg';
 
+  /** Alto común de los dos gráficos, para que sus tarjetas queden parejas. */
+  function altoGrafico(ancho, r) {
+    return Math.round(Math.min(Math.max(ancho * 0.7, 14 * r), 22 * r));
+  }
+
   function rem() {
     return parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
   }
@@ -54,7 +59,7 @@
     const anios = modelo.anios.filter(a => modelo.regional[a]);
 
     return crearGrafico(host, ({ anio }, ancho, r) => {
-      const alto = Math.round(Math.min(Math.max(ancho * 0.5, 12 * r), 18 * r));
+      const alto = altoGrafico(ancho, r);
       const m = { izq: 3 * r, der: 6.5 * r, arr: 0.75 * r, aba: 1.75 * r };
       const w = ancho - m.izq - m.der, h = alto - m.arr - m.aba;
       const pred = anios.map(a => modelo.regional[a].riesgo);
@@ -112,7 +117,7 @@
     let puntos = [];
 
     return crearGrafico(host, ({ anio, seleccion }, ancho, r) => {
-      const alto = Math.round(Math.min(ancho * 0.8, 22 * r));
+      const alto = altoGrafico(ancho, r);
       const m = { izq: 3 * r, der: 1 * r, arr: 1.5 * r, aba: 2.75 * r };
       const w = ancho - m.izq - m.der, h = alto - m.arr - m.aba;
       const datos = modelo.comunas.map(c => ({ c, s: PMHC.datos.valor(c, anio) })).filter(d => d.s);

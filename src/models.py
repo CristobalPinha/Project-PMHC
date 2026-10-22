@@ -32,8 +32,9 @@ def construir_pipeline_lr(C: float = 0.1) -> Pipeline:
     """
     return Pipeline([
         ("scaler", StandardScaler()),
+        # Penalización L2 por defecto; no se pasa `penalty` porque scikit-learn
+        # lo deja obsoleto desde la 1.8 (se elimina en la 1.10).
         ("clf", LogisticRegression(
-            penalty="l2",
             C=C,
             class_weight="balanced",
             random_state=RANDOM_STATE,

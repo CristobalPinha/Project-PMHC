@@ -109,6 +109,7 @@ def construir_matriz_ml(
     test_size: float = 0.15,
     val_size: float = 0.15,
     random_state: int = RANDOM_STATE,
+    aplicar_smote: bool = True,
 ) -> Tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.Series, pd.Series, pd.Series]:
     """Construye la matriz de features (split aleatorio estratificado) y balancea con SMOTE.
 
@@ -117,6 +118,10 @@ def construir_matriz_ml(
     originalmente). ``X_val``/``X_test`` conservan la distribución real de
     clases, ya que SMOTE nunca debe aplicarse fuera del conjunto de
     entrenamiento.
+
+    Con ``aplicar_smote=False`` el train se entrega sin balancear: lo usa
+    ``src.tuning``, que aplica SMOTE dentro de cada fold de la validación
+    cruzada para no filtrar ejemplos sintéticos hacia los folds de validación.
     """
     df = _construir_dataframe_unido()
     X, y = _separar_X_y(df)
@@ -133,6 +138,8 @@ def construir_matriz_ml(
     )
 
     print(f"[OK] Split aleatorio: train={len(X_train)}, val={len(X_val)}, test={len(X_test)}")
+    if not aplicar_smote:
+        return X_train, X_val, X_test, y_train, y_val, y_test
 
     smote = SMOTE(random_state=random_state)
     X_train, y_train = smote.fit_resample(X_train, y_train)
@@ -145,6 +152,7 @@ def construir_matriz_ml(
 def construir_matriz_ml_temporal(
     val_size: float = 0.15,
     random_state: int = RANDOM_STATE,
+    aplicar_smote: bool = True,
 ) -> Tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, pd.Series, pd.Series, pd.Series]:
     """Construye la matriz de features con split temporal: entrena con 2017+2022, prueba en 2024.
 
@@ -176,6 +184,8 @@ def construir_matriz_ml_temporal(
         X_pool, y_pool, test_size=val_size, stratify=y_pool, random_state=random_state,
     )
     print(f"[OK] Split temporal: train={len(X_train)}, val={len(X_val)}, test={len(X_test)}")
+    if not aplicar_smote:
+        return X_train, X_val, X_test, y_train, y_val, y_test
 
     smote = SMOTE(random_state=random_state)
     X_train, y_train = smote.fit_resample(X_train, y_train)

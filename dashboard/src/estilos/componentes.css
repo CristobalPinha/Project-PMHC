@@ -49,9 +49,14 @@
   display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
   border: 1px solid var(--linea); border-radius: var(--radio); background: var(--superficie);
 }
-.indicador { padding: var(--e-4) var(--e-5); min-width: 0; }
+/* Cada indicador ocupa tres filas de la grilla (subgrid): etiqueta, cifra y
+   contexto quedan alineados entre tarjetas aunque una etiqueta use dos líneas. */
+.indicador {
+  padding: var(--e-4) var(--e-5); min-width: 0;
+  display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 0; align-content: start;
+}
 .indicador + .indicador { border-left: 1px solid var(--linea); }
-.indicador-etiqueta { font-size: 0.8125rem; color: var(--texto-2); }
+.indicador-etiqueta { font-size: 0.8125rem; color: var(--texto-2); align-self: end; }
 .indicador-valor { font-size: 1.75rem; font-weight: 600; line-height: 1.2; margin-top: var(--e-1); letter-spacing: -0.01em; }
 .indicador-contexto { font-size: 0.8125rem; color: var(--texto-3); margin-top: var(--e-1); }
 .nota-cifras { font-size: 0.8125rem; color: var(--texto-3); margin-top: calc(-1 * var(--e-3)); }
@@ -100,7 +105,9 @@
 .leyenda-rango { color: var(--texto-3); }
 
 /* ---- mapa -------------------------------------------------------------------- */
-.mapa-lienzo { margin-top: var(--e-3); }
+.bloque-mapa { display: flex; flex-direction: column; }
+.mapa-lienzo { margin-top: var(--e-3); flex: 1 1 auto; display: flex; align-items: center; }
+.mapa-lienzo svg { flex: 1 1 auto; }
 .mapa-lienzo svg { display: block; width: 100%; height: auto; }
 .comuna {
   fill: var(--nivel-color, var(--nivel-sin-dato));
