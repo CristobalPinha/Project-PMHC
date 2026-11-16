@@ -14,8 +14,11 @@
 (function (PMHC) {
   'use strict';
 
+  // La clave interna del cuarto nivel sigue siendo 'critico' (data-nivel y --nivel-critico en los estilos);
+  // la etiqueta visible es "Muy alto", para no confundir el cuartil superior de riesgo con la
+  // categoría oficial de hacinamiento de 5 o más personas por dormitorio.
   const ORDEN = ['bajo', 'medio', 'alto', 'critico'];
-  const ETIQUETA = { bajo: 'Bajo', medio: 'Medio', alto: 'Alto', critico: 'Crítico', 'sin-dato': 'Sin dato' };
+  const ETIQUETA = { bajo: 'Bajo', medio: 'Medio', alto: 'Alto', critico: 'Muy alto', 'sin-dato': 'Sin dato' };
 
   function cortesDe(valores) {
     const v = [...valores].sort((a, b) => a - b);

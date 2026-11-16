@@ -1,4 +1,14 @@
 """Limpieza y procesamiento de datos CASEN, Censo 2017 y Censo 2024.
+
+Variable objetivo (``hh_d_hacina``): 1 si el hogar tiene 2,5 o más personas por
+dormitorio (``src.config.UMBRAL_HACINAMIENTO``), indicador "Hogar carente en
+hacinamiento" de la pobreza multidimensional de CASEN. El hacinamiento crítico
+oficial (5 o más personas por dormitorio) es una categoría más estricta que NO
+es esta variable.
+
+Ingreso: ``ytotcorh`` (pesos nominales de cada año) se conserva como columna no
+predictiva; al modelo entra ``quintil_ingreso``, el quintil del ingreso del
+hogar dentro de cada año (ver :func:`agregar_ingreso_relativo`).
 """
 
 import os
@@ -165,7 +175,8 @@ COLUMNAS_UTILES: Dict[str, str] = {
     'edad': 'Edad de la persona',
     'v1': 'Tipo de vivienda',
     'v2': 'Materialidad de muros',
-    'hh_d_hacina': 'Hacinamiento crítico (0/1, variable objetivo)',
+    'hh_d_hacina': 'Hacinamiento (2,5 o más personas por dormitorio; 0/1, variable objetivo)',
+    'expr': 'Factor de expansión regional (no predictivo; ver factor_expansion)',
 }
 
 # Tipos nullable (Int64/float64) para soportar imputación con pd.NA.
@@ -184,6 +195,7 @@ TIPOS_DATOS: Dict[str, str] = {
     'v1': 'Int64',
     'v2': 'Int64',
     'hh_d_hacina': 'Int64',
+    'expr': 'float64',
 }
 
 # Schema evolution: homologa nombres de variables entre oleadas CASEN.
@@ -402,6 +414,43 @@ def derivar_comuna_desde_estrato(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
+def agregar_ingreso_relativo(df: pd.DataFrame) -> pd.DataFrame:
+    """Agrega ``quintil_ingreso`` (1 a 5) y ``percentil_ingreso`` (0 a 100) del ingreso del hogar.
+
+    ``ytotcorh`` está en pesos nominales de cada año: con la validación temporal
+    (entrenar 2017 y 2022, predecir 2024) los hogares de 2024 parecerían más
+    ricos por inflación. Por eso el modelo usa la posición del hogar dentro de
+    su propio año. Ambos se calculan sobre hogares (no personas) del dataframe
+    de UN año, con el rango promedio para los empates, y cada persona recibe el
+    valor de su hogar. Requiere ``folio`` (aún no renombrado a ``id_hogar``).
+    """
+    if 'ytotcorh' not in df.columns or 'folio' not in df.columns:
+        return df
+    hogares = df.drop_duplicates('folio').set_index('folio')['ytotcorh'].astype('float64')
+    pct = hogares.rank(method='average', pct=True)          # (0, 1]
+    quintil = np.ceil(pct * 5).clip(1, 5).astype(int)
+    df['quintil_ingreso'] = df['folio'].map(quintil).astype('Int64')
+    df['percentil_ingreso'] = (pct.map(lambda p: np.ceil(p * 100)).clip(1, 100)).reindex(df['folio']).to_numpy()
+    df['percentil_ingreso'] = df['percentil_ingreso'].astype('Int64')
+    print(f"[OK] Ingreso relativo (sobre {len(hogares)} hogares): hogares por quintil "
+          f"{quintil.value_counts().sort_index().tolist()}")
+    return df
+
+
+def renombrar_factor_expansion(df: pd.DataFrame) -> pd.DataFrame:
+    """Renombra ``expr`` (factor de expansión regional de CASEN) a ``factor_expansion``.
+
+    Columna NO predictiva (está en ``src.features.COLUMNAS_NO_PREDICTIVAS``): sirve
+    para ponderar las tasas (ver ``src.factor_expansion``). Como ``expr`` viaja en
+    la misma fila de la persona, el cruce con los microdatos es exacto.
+    """
+    if 'expr' not in df.columns:
+        return df
+    df = df.rename(columns={'expr': 'factor_expansion'})
+    print(f"[OK] factor_expansion: {int(df['factor_expansion'].notna().sum())} de {len(df)} personas con dato")
+    return df
+
+
 def eliminar_llaves_primarias(df: pd.DataFrame) -> pd.DataFrame:
     """Elimina id_persona y estrato (no predictivos; comuna ya derivada) y conserva el hogar.
 
@@ -475,6 +524,8 @@ def procesar_casen(ano: int, ruta_entrada: Optional[str] = None) -> Optional[pd.
 
     df = filtrar_region_metropolitana(df)
     df = derivar_comuna_desde_estrato(df)
+    df = agregar_ingreso_relativo(df)
+    df = renombrar_factor_expansion(df)
     df = eliminar_llaves_primarias(df)
 
     diagnosticar_dataframe(df, etapa="final")
@@ -512,6 +563,11 @@ COLUMNAS_VIVIENDAS_2017: List[str] = [
 CENSO2017_VARS_CATEGORICAS: List[str] = ['P01', 'P02', 'P03A', 'P03B', 'P03C', 'P05']
 
 # Nombres descriptivos para las variables exportadas.
+# ATENCIÓN (confirmado en la Fase 6, ver src.censo_variables.verificar_materiales): los nombres MAT_TECHO y
+# MAT_PAREDES están invertidos respecto del contenido. P03A es el material de los MUROS exteriores (6 categorías,
+# como v2 de CASEN) y P03B el del TECHO (7 categorías). Se conservan los nombres de columna para no romper la
+# compatibilidad con los CSV procesados y los modelos guardados; los textos visibles (tablero, anexos) usan
+# CENSO2017_SIGNIFICADO_REAL.
 CENSO2017_RENOMBRE: Dict[str, str] = {
     'P01': 'TIPO_VIVIENDA',
     'P02': 'OCUPACION_VIVIENDA',
@@ -522,6 +578,12 @@ CENSO2017_RENOMBRE: Dict[str, str] = {
     'P05': 'ORIGEN_AGUA',
     'CANT_HOG': 'N_HOGARES',
     'CANT_PER': 'N_PERSONAS',
+}
+
+# Qué mide realmente cada columna cuyo nombre quedó invertido (ver nota de CENSO2017_RENOMBRE).
+CENSO2017_SIGNIFICADO_REAL: Dict[str, str] = {
+    'MAT_TECHO': 'material de los muros exteriores (P03A)',
+    'MAT_PAREDES': 'material del techo (P03B)',
 }
 
 

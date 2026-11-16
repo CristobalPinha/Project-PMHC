@@ -1,5 +1,5 @@
 /**
- * Pestañas del dashboard con el patrón ARIA "tabs" (activación automática):
+ * Pestañas del tablero con el patrón ARIA "tabs" (activación automática):
  *  - Flechas izquierda/derecha recorren las pestañas en ciclo; Inicio y Fin van
  *    a la primera y la última. Solo la pestaña activa tiene tabindex=0.
  *  - Sincronizadas con el hash de la URL: #mapa y #modelo enlazan directo a
@@ -11,11 +11,16 @@
  *   lista      elemento role="tablist"; cada tab lleva data-pestana="<clave>" y aria-controls
  *   alCambiar  (clave, { previa, origen, nombre }) se llama después de mostrar el panel;
  *              origen: 'inicio' (carga de la página), 'usuario' (clic o teclado) o 'historial'.
+ *
+ * Movimiento (estilos/mov-modelo.css): al cambiar de pestaña el subrayado de la activa se
+ * desliza hasta la nueva (un elemento decorativo con transform) y el panel entrante se funde
+ * (opacidad). Ni uno ni otro ocurren al cargar la página ni con movimiento reducido.
  */
 (function (PMHC) {
   'use strict';
 
   const ENFOCABLE = 'a[href], button, input, select, textarea, [tabindex]';
+  const GROSOR_SUBRAYADO = 2;   // px; igual a la altura de .pestanas-indicador
 
   function crearPestanas({ lista, alCambiar = () => {} }) {
     const pestanas = Array.from(lista.querySelectorAll('[role="tab"]')).map(tab => ({
@@ -25,6 +30,42 @@
     }));
     const porClave = new Map(pestanas.map(p => [p.clave, p]));
     let actual = null;
+
+    // Subrayado deslizante: un solo elemento decorativo que se coloca bajo la pestaña activa.
+    const indicador = document.createElement('span');
+    indicador.className = 'pestanas-indicador';
+    indicador.setAttribute('aria-hidden', 'true');
+    indicador.hidden = true;
+    lista.appendChild(indicador);
+
+    /** Coloca el subrayado bajo la pestaña activa; `animado` lo desliza, si no va directo (inicio, reajustes). */
+    function ubicarIndicador(animado) {
+      const p = porClave.get(actual);
+      if (!p) return;
+      const caja = lista.getBoundingClientRect();
+      const tab = p.tab.getBoundingClientRect();
+      if (!tab.width) return;   // lista oculta: se ubica cuando tenga tamaño (ResizeObserver)
+      const transform = `translate(${tab.left - caja.left - lista.clientLeft}px, ${tab.bottom - caja.top - lista.clientTop - GROSOR_SUBRAYADO}px) scaleX(${tab.width})`;
+      const primera = indicador.hidden;
+      if (primera) { indicador.hidden = false; lista.classList.add('indicador-listo'); }
+      if (animado && !primera) {
+        indicador.style.transform = transform;
+      } else {
+        indicador.classList.add('sin-transicion');
+        indicador.style.transform = transform;
+        void indicador.offsetWidth;   // aplica el cambio antes de reactivar la transición
+        indicador.classList.remove('sin-transicion');
+      }
+    }
+
+    /** El panel entrante se funde; si ya estaba en marcha un fundido (cambio rápido), se reinicia. */
+    function entrarPanel(panel) {
+      const M = PMHC.movimiento;
+      if (M && !M.reducido()) M.reiniciarClase(panel, 'panel-entra');
+    }
+    pestanas.forEach(p => p.panel.addEventListener('animationend', ev => {
+      if (ev.target === p.panel && ev.animationName === 'panel-entra') p.panel.classList.remove('panel-entra');
+    }));
 
     /** Muestra el panel de `clave` y oculta los demás. Devuelve true si cambió de pestaña. */
     function mostrar(clave, origen, foco) {
@@ -36,10 +77,14 @@
         q.tab.setAttribute('aria-selected', String(activa));
         q.tab.tabIndex = activa ? 0 : -1;
         q.panel.hidden = !activa;
+        if (!activa) q.panel.classList.remove('panel-entra');   // un fundido cortado a medias no deja la clase puesta
       });
       actual = clave;
       if (foco) p.tab.focus();
       if (previa === clave) return false;
+      const conMovimiento = previa !== null && origen !== 'inicio';
+      ubicarIndicador(conMovimiento);
+      if (conMovimiento) entrarPanel(p.panel);
       alCambiar(clave, { previa, origen, nombre: p.tab.textContent.trim() });
       return true;
     }
@@ -91,6 +136,15 @@
     // dispara popstate (y hashchange si cambia el hash). mostrar() es idempotente.
     window.addEventListener('popstate', () => desdeHash('historial'));
     window.addEventListener('hashchange', () => desdeHash('historial'));
+
+    // Cambia el ancho de la lista o de una pestaña (ventana, tamaño de texto, fuente que termina de cargar): se reubica sin animar.
+    if ('ResizeObserver' in window) {
+      const observador = new ResizeObserver(() => ubicarIndicador(false));
+      observador.observe(lista);
+      pestanas.forEach(p => observador.observe(p.tab));
+    } else {
+      window.addEventListener('resize', () => ubicarIndicador(false));
+    }
 
     desdeHash('inicio');
 

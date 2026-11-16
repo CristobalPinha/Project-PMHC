@@ -1,22 +1,22 @@
 <section class="bloque asistente" id="asistente" aria-labelledby="titulo-asistente">
   <div>
-    <h2 id="titulo-asistente">Asistente del dashboard</h2>
-    <p class="bloque-sub">En revisión. Explica el mapa, los niveles y la metodología con los datos del propio dashboard; no consulta portales oficiales en vivo.</p>
+    <h2 id="titulo-asistente">Asistente del tablero</h2>
+    <p class="bloque-sub">En revisión. Explica el mapa, los niveles y la metodología con los datos del propio tablero; no consulta portales oficiales en vivo.</p>
   </div>
 
   <div class="chat-log" id="chatLog" aria-live="polite">
-    <p class="detalle-vacio" id="chatEmpty">Pregunta qué significa un color, cómo se arma el ranking, de dónde salen los datos o qué pasa con la comuna seleccionada.</p>
+    <p class="detalle-vacio" id="chatEmpty">Pregunta qué significa un color, cómo se ordenan las comunas, de dónde salen los datos o qué pasa con la comuna seleccionada.</p>
   </div>
 
   <div class="chat-suggestions" id="chatSuggestions">
     <button type="button" class="chip-btn" data-q="¿Qué significa cada color del mapa?">¿Qué significa cada color?</button>
-    <button type="button" class="chip-btn" data-q="¿Cómo se calcula el ranking y los cuartiles?">¿Cómo se calcula el ranking?</button>
+    <button type="button" class="chip-btn" data-q="¿Cómo se calculan el orden de las comunas y los cuartiles?">¿Cómo se ordenan las comunas?</button>
     <button type="button" class="chip-btn" data-q="¿De dónde salen los datos de la comuna seleccionada?">¿De dónde salen los datos?</button>
     <button type="button" class="chip-btn" data-q="¿Qué es el Plan de Emergencia Habitacional y cómo se relaciona con esta comuna?">Plan de Emergencia Habitacional</button>
   </div>
 
   <form class="chat-input-row" id="chatForm">
-    <input type="text" id="chatInput" class="chat-input" placeholder="Escribe tu pregunta sobre el dashboard…" autocomplete="off" maxlength="400" aria-label="Pregunta para el asistente" disabled>
+    <input type="text" id="chatInput" class="chat-input" placeholder="Escribe tu pregunta sobre el tablero…" autocomplete="off" maxlength="400" aria-label="Pregunta para el asistente" disabled>
     <button type="submit" class="ask-btn" id="chatSend" disabled>Enviar</button>
   </form>
 </section>

@@ -34,6 +34,15 @@ RUTA_TUNING_SIN_AGRUPAR = DIR_REPORTES / "tuning_resultados_sin_agrupar.json"
 # unos 4 min. La misma muestra se usa en las figuras y en el dashboard.
 N_MUESTRA_SHAP = 3000
 
+# --- Variable objetivo -----------------------------------------------------
+# ``hh_d_hacina`` vale 1 cuando el hogar tiene 2,5 o más personas por dormitorio.
+# Origen: indicador "Hogar carente en hacinamiento" (hh_d_hacina) de la pobreza
+# multidimensional de CASEN. El hacinamiento crítico oficial es de 5 o más
+# personas por dormitorio (categoría 4 de ind_hacina) y NO es esta variable.
+UMBRAL_HACINAMIENTO = 2.5
+UMBRAL_HACINAMIENTO_CRITICO_OFICIAL = 5.0
+NOMBRE_OBJETIVO = "hacinamiento"
+
 # --- Dominio ---------------------------------------------------------------
 ANIOS_CASEN = (2017, 2022, 2024)
 LLAVE_COMUNA = "comuna"          # código CUT de 5 dígitos

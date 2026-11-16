@@ -1,4 +1,4 @@
-"""Construye el dashboard como un único HTML autocontenido.
+"""Construye el tablero como un único HTML autocontenido.
 
 Toma la plantilla ``dashboard/src/index.html``, incrusta los estilos (con las
 fuentes IBM Plex como data URI), los scripts y el contrato de datos generado
@@ -6,8 +6,9 @@ por ``src.exportar_dashboard``, y escribe ``dashboard/dist/Dashboard_PMHC.html``
 El resultado se abre con doble clic, sin servidor ni internet; la app local
 (Streamlit) embebe este mismo archivo.
 
-El asistente (minichat) está en revisión por los profesores guías: queda fuera
-del HTML salvo que se pida con ``--con-asistente``.
+El asistente (minichat) fue descartado del alcance del proyecto (ver la sección
+"Decisión sobre el asistente conversacional" del Avance 1): queda fuera del HTML
+y solo se conserva como módulo opcional, que se añade con ``--con-asistente``.
 
 Uso (desde la raíz del repo):
     python -m dashboard.build
@@ -33,6 +34,10 @@ ESTILOS = [
     "estilos/componentes.css",
     "estilos/navegacion.css",
     "estilos/modelo.css",
+    "estilos/mov-mapa.css",
+    "estilos/mov-paneles.css",
+    "estilos/mov-graficos.css",
+    "estilos/mov-modelo.css",
 ]
 # El orden importa: cada script registra su parte en window.PMHC y app.js arranca al final.
 # modelo.js usa utilidades de graficos.js; navegacion.js solo necesita estar antes de app.js.
@@ -42,6 +47,7 @@ SCRIPTS = [
     "js/estado.js",
     "js/niveles.js",
     "js/preferencias.js",
+    "js/movimiento.js",
     "js/mapa.js",
     "js/paneles.js",
     "js/graficos.js",
@@ -110,18 +116,18 @@ def construir(
     ruta_salida = Path(ruta_salida)
     ruta_salida.parent.mkdir(parents=True, exist_ok=True)
     ruta_salida.write_text(html, encoding="utf-8")
-    print(f"[OK] Dashboard generado: {ruta_salida} ({len(html.encode('utf-8')) / 1024:.0f} KB"
+    print(f"[OK] Tablero generado: {ruta_salida} ({len(html.encode('utf-8')) / 1024:.0f} KB"
           f"{', con asistente' if con_asistente else ''})")
     return ruta_salida
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Construye el dashboard PMHC autocontenido.")
+    parser = argparse.ArgumentParser(description="Construye el tablero PMHC autocontenido.")
     parser.add_argument("--riesgo", type=Path, default=RUTA_RIESGO_COMUNAL)
     parser.add_argument("--geometria", type=Path, default=RUTA_GEOMETRIA_COMUNAL)
     parser.add_argument("--salida", type=Path, default=RUTA_DASHBOARD_HTML)
     parser.add_argument("--con-asistente", action="store_true",
-                        help="Incluye el asistente (minichat), en revisión por los profesores guías.")
+                        help="Incluye el módulo opcional del asistente (minichat), descartado del alcance del proyecto.")
     args = parser.parse_args()
     construir(args.riesgo, args.geometria, args.salida, con_asistente=args.con_asistente)
 

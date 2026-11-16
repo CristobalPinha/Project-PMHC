@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PMHC · Riesgo comunal</title>
-<meta name="description" content="Riesgo predicho de hacinamiento crítico por comuna en la Región Metropolitana (CASEN 2017, 2022 y 2024).">
+<title>Riesgo de hacinamiento por comuna · PMHC</title>
+<meta name="description" content="Riesgo predicho de hacinamiento por comuna en la Región Metropolitana (CASEN 2017, 2022 y 2024). Hacinamiento: 2,5 o más personas por dormitorio de uso exclusivo.">
 <script>
   // Aplica tema y tamaño de texto guardados antes de pintar, para evitar un parpadeo.
   (function () {
@@ -22,7 +22,7 @@
 </head>
 <body>
 <!--
-  Plantilla del dashboard PMHC. No se abre directamente: dashboard/build.py
+  Plantilla del tablero PMHC. No se abre directamente: dashboard/build.py
   reemplaza los marcadores de estilos, datos, scripts y asistente, y escribe
   un único HTML autocontenido en dashboard/dist/.
 -->
@@ -33,7 +33,7 @@
   <header class="cabecera">
     <div>
       <p class="antetitulo">PMHC · Trabajo de Título II · Fase 5</p>
-      <h1>Riesgo de hacinamiento crítico por comuna</h1>
+      <h1>Riesgo de hacinamiento por comuna</h1>
       <p class="bajada">Región Metropolitana. Riesgo predicho por un modelo Random Forest y tasa observada en la encuesta CASEN.</p>
     </div>
     <div class="preferencias" role="group" aria-label="Preferencias de visualización">
@@ -61,7 +61,7 @@
     <!-- Pestañas (patrón ARIA tabs). navegacion.js las conecta con el hash de la
          URL: #mapa y #modelo. Ningún elemento usa esos ids, para que el
          navegador no se desplace al abrir un enlace directo. -->
-    <div class="pestanas" role="tablist" aria-label="Secciones del dashboard">
+    <div class="pestanas" role="tablist" aria-label="Secciones del tablero">
       <button type="button" class="pestana" role="tab" id="tab-mapa" data-pestana="mapa" aria-controls="panel-mapa" aria-selected="true" tabindex="0">Mapa comunal</button>
       <button type="button" class="pestana" role="tab" id="tab-modelo" data-pestana="modelo" aria-controls="panel-modelo" aria-selected="false" tabindex="-1">Modelo y explicación</button>
     </div>
@@ -144,10 +144,11 @@
 
       <section class="notas" id="notas" aria-labelledby="titulo-notas">
         <h2 id="titulo-notas">Cómo leer las cifras</h2>
+        <p class="definicion"><strong>Hacinamiento:</strong> hogares con 2,5 o más personas por dormitorio de uso exclusivo, según el indicador de carencia de hacinamiento de la pobreza multidimensional de CASEN. No equivale al umbral oficial de 5 o más personas por dormitorio.</p>
         <div class="notas-grilla">
           <div>
             <h3>Riesgo predicho</h3>
-            <p>Probabilidad promedio de vivir en un hogar con hacinamiento crítico que el Random Forest asigna a las personas encuestadas de cada comuna. Se calcula fuera de muestra (validación cruzada de 5 folds, sin repartir un mismo hogar entre entrenamiento y prueba) y se calibra a la prevalencia real con regresión isotónica.</p>
+            <p>Probabilidad promedio de vivir en un hogar con hacinamiento que el Random Forest asigna a las personas encuestadas de cada comuna. Se calcula fuera de muestra (validación cruzada de 5 particiones, sin repartir un mismo hogar entre entrenamiento y prueba) y se calibra a la prevalencia real con regresión isotónica.</p>
           </div>
           <div>
             <h3>Tasa observada</h3>
@@ -155,7 +156,7 @@
           </div>
           <div>
             <h3>Niveles de riesgo</h3>
-            <p>Cuatro niveles por cuartil. La escala relativa compara cada comuna con las demás en el mismo año; la escala fija usa los cortes de los tres años juntos, de modo que el color solo cambia si cambia el valor. Las comunas con pocas personas encuestadas se marcan con <span class="marca-n">n bajo</span>.</p>
+            <p>Cuatro niveles por cuartil del riesgo predicho: bajo, medio, alto y muy alto. Son posiciones relativas entre comunas, no categorías oficiales de hacinamiento. La escala relativa compara cada comuna con las demás en el mismo año; la escala fija usa los cortes de los tres años juntos, de modo que el color solo cambia si cambia el valor. Las comunas con pocas personas encuestadas se marcan con <span class="marca-n">n bajo</span>.</p>
           </div>
         </div>
         <ul class="avisos-datos" id="avisos" hidden></ul>
@@ -168,19 +169,20 @@
          contrato de datos, dentro de los contenedores modelo-*. -->
     <div class="panel-pestana panel-modelo" role="tabpanel" id="panel-modelo" aria-labelledby="tab-modelo" tabindex="0" hidden>
 
-      <p class="estado-aviso" id="modelo-sin-datos" role="status" hidden>Datos del modelo no disponibles: corre <span class="mono">python main.py</span> y vuelve a generar el dashboard.</p>
+      <p class="estado-aviso" id="modelo-sin-datos" role="status" hidden>Datos del modelo no disponibles: corre <span class="mono">python main.py</span> y vuelve a generar el tablero.</p>
 
       <!-- 1. En simple -->
       <section class="modelo-seccion" aria-labelledby="titulo-m-simple">
         <div class="seccion-cabeza">
           <h2 id="titulo-m-simple">El modelo en simple</h2>
           <p class="seccion-intro">El mapa se construye con un modelo de aprendizaje automático. Esta sección explica qué predice, con qué datos se entrenó, qué tan bien acierta y qué variables pesan más en sus predicciones. Sirve para ordenar comunas y apoyar la focalización, no para diagnosticar a un hogar en particular.</p>
+          <p class="definicion"><strong>Hacinamiento:</strong> hogares con 2,5 o más personas por dormitorio de uso exclusivo, según el indicador de carencia de hacinamiento de la pobreza multidimensional de CASEN. No equivale al umbral oficial de 5 o más personas por dormitorio.</p>
         </div>
         <div class="modelo-resumen" id="modelo-resumen"></div>
         <div class="notas-grilla">
           <div>
             <h3>Qué predice</h3>
-            <p>La probabilidad de que una persona viva en un hogar con hacinamiento, es decir, con 2,5 o más personas por dormitorio. Es la definición que usa CASEN en la medición de pobreza multidimensional. El riesgo de cada comuna en el mapa es el promedio de esas probabilidades.</p>
+            <p>La probabilidad de que una persona viva en un hogar con hacinamiento, según la definición anterior. El riesgo de cada comuna en el mapa es el promedio de esas probabilidades.</p>
           </div>
           <div>
             <h3>Con qué datos</h3>
@@ -221,8 +223,8 @@
         <section class="bloque" aria-labelledby="titulo-m-correlacion">
           <div class="bloque-cabeza"><h3 id="titulo-m-correlacion">Relación entre variables</h3></div>
           <div class="explica">
-            <p><strong>Qué muestra.</strong> La correlación de Spearman entre cada par de variables de CASEN y el hacinamiento. Va de menos uno a uno: cerca de cero no hay una relación que suba o baje de forma sostenida; un valor positivo indica que ambas crecen juntas y uno negativo, que una baja cuando la otra sube.</p>
-            <p><strong>Cómo leerlo.</strong> La fila del hacinamiento muestra qué variables se asocian más con él por sí solas; el resto de la matriz revela variables que dicen casi lo mismo entre sí. En variables categóricas guardadas como códigos, como la tenencia, el signo depende del orden de los códigos y no tiene lectura directa: importa la intensidad.</p>
+            <p><strong>Qué muestra.</strong> La asociación entre cada par de variables de CASEN y el hacinamiento, con dos medidas según el par. Cuando ambas variables tienen un orden natural se usa la correlación de Spearman, que va de menos uno a uno: cerca de cero no hay una relación que suba o baje de forma sostenida; un valor positivo indica que ambas crecen juntas y uno negativo, que una baja cuando la otra sube. Cuando una de las dos no tiene orden (la tenencia, la nacionalidad y el tipo de vivienda) se usa la V de Cramér, que va de cero a uno y no tiene signo; esas celdas llevan una marca en la esquina.</p>
+            <p><strong>Cómo leerlo.</strong> La fila del hacinamiento muestra qué variables se asocian más con él por sí solas; el resto de la matriz revela variables que dicen casi lo mismo entre sí. La V de Cramér mide solo la intensidad, no la dirección, y sus valores no son directamente comparables con los de Spearman.</p>
           </div>
           <div class="modelo-host" id="modelo-correlacion"></div>
         </section>
@@ -239,7 +241,7 @@
           <div class="bloque-cabeza"><h3 id="titulo-m-metricas">Desempeño en datos de prueba</h3></div>
           <div class="explica">
             <p><strong>Qué muestra.</strong> Las métricas de ambos modelos en dos escenarios: mezclando los tres años, con hogares completos separados entre entrenamiento y prueba, y prediciendo 2024 con un modelo entrenado solo con 2017 y 2022, que se parece más a usarlo hacia adelante.</p>
-            <p><strong>Cómo leerlo.</strong> El AUC-ROC mide qué tan bien el modelo ordena: es la probabilidad de que una persona de un hogar hacinado reciba un puntaje mayor que una de un hogar sin hacinamiento (0,5 equivale al azar y 1, a un orden perfecto). La precisión promedio (AP) pone el foco en los casos de hacinamiento, que son pocos; su piso es la prevalencia y no 0,5. Precisión, recall y F1 dependen del umbral de decisión que se explica más abajo.</p>
+            <p><strong>Cómo leerlo.</strong> El AUC-ROC mide qué tan bien el modelo ordena: es la probabilidad de que una persona de un hogar hacinado reciba un puntaje mayor que una de un hogar sin hacinamiento (0,5 equivale al azar y 1, a un orden perfecto). La precisión promedio (AP) pone el foco en los casos de hacinamiento, que son pocos; su piso es la prevalencia y no 0,5. Precisión, sensibilidad (en inglés, <i lang="en">recall</i>) y F1 dependen del umbral de decisión que se explica más abajo.</p>
           </div>
           <div class="modelo-host" id="modelo-desempeno"></div>
         </section>
@@ -301,7 +303,7 @@
         <section class="bloque" aria-labelledby="titulo-m-filtracion">
           <div class="bloque-cabeza"><h3 id="titulo-m-filtracion">La corrección por hogar</h3></div>
           <div class="explica">
-            <p><strong>Qué muestra.</strong> El AUC-ROC de un mismo Random Forest, el de la Entrega Final, medido de tres formas cada vez más exigentes.</p>
+            <p><strong>Qué muestra.</strong> El AUC-ROC del mismo Random Forest final (el del mapa), medido de tres formas cada vez más exigentes.</p>
             <p><strong>Cómo leerlo.</strong> Al repartir personas al azar, integrantes de un mismo hogar quedaban a la vez en entrenamiento y en prueba, y el modelo podía reconocer al hogar en vez de predecir: la primera cifra está inflada por esa filtración. Separar hogares completos la corrige, y predecir 2024 con 2017 y 2022 agrega la prueba de usar el modelo en un año que no conoció. La baja entre la primera y la segunda cifra mide la filtración, no un empeoramiento del modelo.</p>
           </div>
           <div class="modelo-host" id="modelo-validacion"></div>
@@ -333,7 +335,7 @@
     </div>
 
     <footer class="pie">
-        <p>Datos: CASEN 2017, 2022 y 2024 integrada con el Censo 2017; predicciones de <span class="mono">src/agregacion_comunal.py</span> exportadas con <span class="mono">src/exportar_dashboard.py</span>. Límites comunales: dataset público de comunas de Chile (región 13), simplificado. <span id="meta-generado"></span> Versión en desarrollo.</p>
+        <p>Datos: CASEN 2017, 2022 y 2024 integrada con el Censo 2017; predicciones de <span class="mono">src/agregacion_comunal.py</span> exportadas con <span class="mono">src/exportar_dashboard.py</span>. Límites comunales: conjunto de datos público de comunas de Chile (región 13), simplificado. <span id="meta-generado"></span> Versión en desarrollo.</p>
     </footer>
 
   </main>

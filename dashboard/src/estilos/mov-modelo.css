@@ -1,0 +1,81 @@
+/* Movimiento de la pestania Modelo y explicacion y del cambio de pestanias.
+   Reglas: solo transform y opacity en HTML (en SVG tambien fill, stroke y stroke-dashoffset), duraciones y curvas de
+   tokens.css (--mov-*, --curva-*), sin transition: all, estados iniciales solo dentro de @keyframes con fill-mode both
+   (asi, con prefers-reduced-motion, base.css deja el estado final), movimiento interrumpible. */
+
+/* ---- cambio de pestania: subrayado que se desliza -------------------------------------------------
+   navegacion.js crea un unico elemento decorativo (aria-hidden) dentro de la lista de pestanias y le
+   pone transform: translate(x, y) scaleX(ancho) para que quede bajo la pestania activa. La transicion
+   es solo de transform; si se cambia de pestania a mitad del recorrido el navegador parte de donde va.
+   Mientras no se ubica, la pestania activa conserva su borde inferior (respaldo sin JS). */
+.pestanas { position: relative; }
+.pestanas-indicador {
+  position: absolute; left: 0; top: 0;
+  width: 1px; height: 2px;
+  background: var(--acento);
+  transform-origin: 0 0;
+  pointer-events: none;
+  transition: transform var(--mov-base) var(--curva-suave);
+}
+.pestanas-indicador.sin-transicion { transition: none; }   /* ubicacion inicial y reajustes por tamano de texto o ancho */
+.pestanas.indicador-listo .pestana[aria-selected="true"] { border-bottom-color: transparent; }
+
+/* ---- cambio de pestania: el panel entrante se funde (solo opacidad, sin desplazamiento) ---------- */
+.panel-entra { animation: panel-entra var(--mov-base) var(--curva-suave) both; }
+@keyframes panel-entra { from { opacity: 0; } }
+
+/* ---- primera aparicion de los graficos del modelo -------------------------------------------------
+   modelo.js pone la clase entra-* en el SVG solo la primera vez que se dibuja y la quita al terminar;
+   los redibujados por tema, tamano de texto o ancho no la ponen. Los desfases llegan por --demora. */
+@keyframes aparece { from { opacity: 0; } }
+
+/* Curvas ROC: se trazan de izquierda a derecha (pathLength = 1 las normaliza). El punto del umbral
+   aparece cuando las curvas ya casi terminan. */
+.entra-roc .linea { animation: roc-traza 600ms var(--curva-suave) both; }
+.entra-roc .marcador-umbral { animation: aparece var(--mov-base) var(--curva-suave) 450ms both; }
+@keyframes roc-traza {
+  from { stroke-dasharray: 1 2; stroke-dashoffset: 1; }
+  to { stroke-dasharray: 1 2; stroke-dashoffset: 0; }
+}
+
+/* Barras (importancia SHAP, dependencia, descriptivo): crecen desde el eje. La base de la barra es el
+   borde izquierdo de su caja; en las negativas de la dependencia, el derecho (el cero queda a su derecha).
+   Cada barra lleva un desfase de 25 ms (tope 400 ms) y su cifra aparece cuando la barra va a la mitad. */
+.entra-barras .barra {
+  transform-box: fill-box; transform-origin: 0% 50%;
+  animation: barra-crece var(--mov-lento) var(--curva-salida) var(--demora, 0ms) both;
+}
+.entra-barras .barra-neg { transform-origin: 100% 50%; }
+.entra-barras .valor { animation: aparece var(--mov-base) var(--curva-suave) calc(var(--demora, 0ms) + 200ms) both; }
+@keyframes barra-crece { from { transform: scaleX(0); } }
+
+/* Correlacion: las celdas y su cifra se funden fila a fila (desfase total de hasta 300 ms). */
+.entra-celdas .celda, .entra-celdas .texto-celda { animation: aparece 250ms var(--curva-suave) var(--demora, 0ms) both; }
+
+/* ---- punto del umbral sobre la curva ROC ------------------------------------------------------------
+   modelo.js lo coloca con transform (arrastre: directo; salto: desplazamiento de 200 ms por JS, que parte de
+   donde esta). Al cambiar de modelo el color se funde. */
+.marcador-umbral { transform-box: fill-box; transform-origin: center; }
+.marcador-umbral .punto { transition: fill var(--mov-rapido) var(--curva-suave); }
+
+/* ---- fundido cruzado al cambiar de variable o de anio en el descriptivo ------------------------------
+   modelo.js deja una copia estatica del dibujo anterior encima (sin foco ni lectura) y la retira al terminar.
+   Si el cambio llega a mitad del fundido, la copia parte de la opacidad que tenia el dibujo (--op-inicio). */
+.fundir-contenedor { position: relative; }
+.fundido-entra { animation: fundido-entra 150ms var(--curva-suave) both; }
+.fundido-sale { position: absolute; top: 0; left: 0; pointer-events: none; animation: fundido-sale 150ms var(--curva-suave) both; }
+@keyframes fundido-entra { from { opacity: 0; } }
+@keyframes fundido-sale { from { opacity: var(--op-inicio, 1); } to { opacity: 0; } }
+
+/* ---- movimiento reducido ---------------------------------------------------------------------------------
+   base.css ya pone duraciones de 0 ms; los desfases tambien se anulan para que el estado final sea inmediato. */
+@media (prefers-reduced-motion: reduce) {
+  .entra-roc .marcador-umbral,
+  .entra-barras .barra, .entra-barras .valor,
+  .entra-celdas .celda, .entra-celdas .texto-celda { animation-delay: 0ms !important; }
+}
+
+/* ---- colores forzados (alto contraste): el subrayado usa el color de seleccion del sistema -------------- */
+@media (forced-colors: active) {
+  .pestanas-indicador { background: Highlight; forced-color-adjust: none; }
+}

@@ -22,15 +22,18 @@ from sklearn.preprocessing import StandardScaler
 
 RANDOM_STATE = 42
 
-# Configuración final (reports/tuning_report.md, sección 5). src.tuning eligió
-# profundidad 6 por AUC-ROC (CV agrupada por hogar, 0,804 ± 0,012); con
-# profundidad 12 el AUC queda dentro de esa variación (0,801 fuera de muestra
-# frente a 0,805) y el riesgo comunal agregado reproduce mejor las tasas
-# observadas (correlación entre comunas 0,83 a 0,86 frente a 0,75 a 0,84).
+# Configuración final del Random Forest (reports/tuning_report.md, sección 5). Corrida unificada de la
+# Fase 6: es la configuración que eligió la búsqueda de src.tuning (profundidad 6, AUC-ROC en CV agrupada
+# por hogar 0,804 ± 0,006 con las predicciones fuera de muestra de todos los datos). En el Avance 2 se
+# había adoptado profundidad 12 porque reproducía mejor el riesgo por comuna, pero esa comparación usaba
+# los mismos años con que se mide el error comunal (circular). Ahora la regla se fija antes de mirar 2024:
+# (1) equivalencia en AUC dentro de una desviación entre folds de la mejor y (2) menor error comunal de
+# 2017 y 2022; 2024 solo verifica. La profundidad 12 con hoja 5 queda a 0,0004 de la banda de equivalencia
+# y mejor ajuste comunal (ver src.corrida_unificada.RF_D12_H5); basta cambiar max_depth a 12 para usarla.
 # El balanceo es solo class_weight="balanced" (sin SMOTE), que superó a SMOTE.
 RF_PARAMS = dict(
     n_estimators=400,
-    max_depth=12,
+    max_depth=6,
     min_samples_leaf=5,
     min_samples_split=5,
     max_features=0.5,

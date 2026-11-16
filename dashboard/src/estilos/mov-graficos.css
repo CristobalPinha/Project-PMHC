@@ -1,0 +1,29 @@
+/* Movimiento de los graficos de la pestania Mapa: evolucion regional y dispersion.
+   Reglas: solo transform y opacity en HTML (en SVG tambien fill, stroke y stroke-dashoffset), duraciones y curvas de
+   tokens.css (--mov-*, --curva-*), sin transition: all, estados iniciales solo dentro de @keyframes con fill-mode both
+   (asi, con prefers-reduced-motion, base.css deja el estado final), movimiento interrumpible. */
+
+/* El trazo de las lineas, el desplazamiento de los puntos y de la marca del anio, y el fundido de rotulos y anillos
+   los hace js/graficos.js con PMHC.movimiento.animar (interrumpible y sin repetirse al cambiar tema o tamanio).
+   Aqui queda lo que resuelve mejor CSS: transiciones de estilo entre estados ya dibujados. */
+
+/* Transformaciones sobre elementos SVG: se escalan desde su propio centro. */
+.grafico .p-disp,
+.grafico .pt-ev {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* Dispersion: enfasis del punto bajo el cursor (120 ms) y cambio entre punto lleno y hueco (n bajo) al cambiar de anio. */
+.grafico .p-disp {
+  transition:
+    transform var(--mov-rapido) var(--curva-salida),
+    fill var(--mov-base) var(--curva-suave),
+    stroke var(--mov-base) var(--curva-suave),
+    stroke-width var(--mov-base) var(--curva-suave);
+}
+.grafico .p-disp.resalte { transform: scale(1.35); }
+
+/* Evolucion: enfasis de los dos puntos del anio bajo el cursor, el mismo que muestra el tooltip. */
+.grafico .pt-ev { transition: transform var(--mov-rapido) var(--curva-salida); }
+.grafico .pt-ev.resalte { transform: scale(1.3); }

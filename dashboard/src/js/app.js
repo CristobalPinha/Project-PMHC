@@ -1,7 +1,7 @@
 /**
  * Punto de entrada: carga los datos, crea el estado y conecta las vistas.
  * Si los datos no cumplen el contrato, muestra un estado de error en lugar
- * del dashboard en vez de dibujar cifras incompletas.
+ * del tablero en vez de dibujar cifras incompletas.
  */
 (function (PMHC) {
   'use strict';
@@ -12,7 +12,7 @@
     const f = PMHC.formato;
     const detalle = error instanceof PMHC.datos.ErrorDatos
       ? f.escapar(error.message)
-      : 'Error inesperado al iniciar el dashboard: ' + f.escapar(error && error.message ? error.message : String(error));
+      : 'Error inesperado al iniciar el tablero: ' + f.escapar(error && error.message ? error.message : String(error));
     app.innerHTML = `<div class="estado-error" role="alert">
         <h2>No se pudieron mostrar los datos</h2>
         <p>${detalle}</p>

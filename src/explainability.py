@@ -29,7 +29,7 @@ def calcular_shap(modelo_rf, X_muestra: pd.DataFrame) -> Tuple[np.ndarray, shap.
     ``TreeExplainer`` puede devolver un ndarray 3D de shape
     ``(n_muestras, n_features, n_clases)`` para clasificadores binarios; en
     ese caso se toma el slice ``[:, :, 1]`` correspondiente a la clase
-    positiva (hacinamiento crítico = 1).
+    positiva (hacinamiento = 1).
     """
     try:
         explainer = shap.TreeExplainer(modelo_rf)

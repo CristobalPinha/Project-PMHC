@@ -1,9 +1,9 @@
-/* Tokens de diseño del dashboard PMHC.
+/* Tokens de diseño del tablero PMHC.
    Neutros con un leve tinte cálido, acento azul del informe (#2E5FA3) para la
    interacción y una escala de calor de 4 niveles para los datos, validada con
    validate_palette.js (--ordinal): luminosidad monótona y paso extremo >= 2:1
    contra la superficie. El modo oscuro tiene sus propios pasos (el ancla se
-   invierte: el nivel bajo se funde con el fondo y el crítico destaca); no es
+   invierte: el nivel bajo se funde con el fondo y el muy alto destaca); no es
    una inversión automática. */
 :root {
   color-scheme: light;
@@ -24,7 +24,7 @@
   --acento-suave: #e4ecf7;
   --foco: #2e5fa3;
 
-  /* niveles de riesgo (bajo -> crítico) y su texto legible encima */
+  /* niveles de riesgo (bajo -> muy alto; la clave interna del cuarto nivel es "critico") y su texto legible encima */
   --nivel-bajo: #eea434;
   --nivel-medio: #e46a26;
   --nivel-alto: #c8301f;
@@ -55,6 +55,13 @@
   --radio: 6px;
   --radio-control: 5px;
   --duracion: 160ms;
+
+  /* movimiento: duraciones y curvas compartidas (ver js/movimiento.js) */
+  --mov-rapido: 120ms;
+  --mov-base: 200ms;
+  --mov-lento: 400ms;
+  --curva-salida: cubic-bezier(0.22, 0.7, 0.2, 1);
+  --curva-suave: cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 @media (prefers-color-scheme: dark) {

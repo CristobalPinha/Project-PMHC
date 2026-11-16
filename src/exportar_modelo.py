@@ -58,6 +58,7 @@ from src.features import (
     construir_matriz_ml_temporal,
     grupos_hogar,
 )
+from src.evaluacion_robusta import v_cramer
 from src.models import LR_C, RF_PARAMS, construir_pipeline_lr, construir_random_forest
 from src.tuning import umbral_por_f1
 
@@ -68,13 +69,14 @@ N_MIN_CATEGORIA = 100       # categorías con menos personas se agrupan en "Otra
 N_TOP_DEPENDENCIA = 5
 N_TOP_CENSO = 5
 
-VARIABLES_CASEN = ["ten_viv", "allega_int", "allega_ext", "ytotcorh", "r1a", "esc", "esc_no_aplica", "edad", "v1", "v2"]
+VARIABLES_CASEN = ["ten_viv", "allega_int", "allega_ext", "quintil_ingreso", "r1a", "esc", "esc_no_aplica", "edad", "v1", "v2"]
 # Variables construidas en la limpieza (no vienen de un libro de códigos): no se
 # grafican por categoría; el efecto de esc_no_aplica se ve en el tramo
 # "Menores de 15" de la escolaridad.
 DERIVADAS = ["esc_no_aplica"]
 CATEGORICAS = ["ten_viv", "allega_int", "allega_ext", "r1a", "v1", "v2"]
-# Variables sin orden natural: su correlación de Spearman depende del orden de los códigos.
+# Variables sin orden natural (tenencia, tipo de vivienda y nacionalidad): su correlación de Spearman
+# depende del orden de los códigos, así que los pares donde participan usan la V de Cramér.
 NOMINALES = ["ten_viv", "r1a", "v1"]
 
 MODELOS = {"random_forest": "Random Forest", "regresion_logistica": "Regresión Logística"}
@@ -181,7 +183,7 @@ NOMBRES = {
     "ten_viv": "Tenencia de la vivienda",
     "allega_int": "Allegamiento interno",
     "allega_ext": "Allegamiento externo",
-    "ytotcorh": "Ingreso total del hogar",
+    "quintil_ingreso": "Quintil de ingreso del hogar dentro de cada año",
     "r1a": "Nacionalidad",
     "esc": "Años de escolaridad",
     "esc_no_aplica": "Escolaridad no aplica (menor de 15)",
@@ -199,9 +201,10 @@ DICCIONARIO = [
      "descripcion": "Presencia de allegamiento interno: más de un núcleo familiar comparte el hogar."},
     {"clave": "allega_ext", "fuente": "CASEN", "nivel": "hogar", "tipo": "binaria",
      "descripcion": "Presencia de allegamiento externo: más de un hogar comparte la misma vivienda."},
-    {"clave": "ytotcorh", "fuente": "CASEN", "nivel": "hogar", "tipo": "numérica",
-     "descripcion": "Ingreso total del hogar corregido por la Cepal, en pesos de cada año (sin ajustar por inflación). "
-                    "Es el total del hogar, no por persona."},
+    {"clave": "quintil_ingreso", "fuente": "Construida (CASEN)", "nivel": "hogar", "tipo": "categórica",
+     "descripcion": "Quintil (1 el más bajo, 5 el más alto) del ingreso total del hogar (ytotcorh, corregido por la Cepal) "
+                    "dentro de su propio año, calculado sobre hogares. Evita que la inflación entre 2017 y 2024 haga "
+                    "parecer más ricos a los hogares de los años recientes. El ingreso en pesos queda fuera del modelo."},
     {"clave": "r1a", "fuente": "CASEN", "nivel": "persona", "tipo": "categórica",
      "descripcion": "Nacionalidad de la persona: chilena exclusiva, chilena y otra, u otra nacionalidad."},
     {"clave": "esc", "fuente": "CASEN", "nivel": "persona", "tipo": "numérica",
@@ -219,7 +222,7 @@ DICCIONARIO = [
     {"clave": "censo", "nombre": "Contexto comunal (Censo 2017)", "fuente": "Censo 2017", "nivel": "comuna",
      "tipo": "58 variables numéricas",
      "descripcion": "Distribución de las viviendas de la comuna según el Censo 2017: tamaño (dormitorios, hogares y "
-                    "personas por vivienda), tipo, ocupación, materiales de techo, muros y piso, y origen del agua. "
+                    "personas por vivienda), tipo, ocupación, materiales de muros, techo y piso, y origen del agua. "
                     "Todas las personas de una comuna comparten estos valores."},
     {"clave": TARGET, "fuente": "CASEN", "nivel": "hogar", "tipo": "binaria",
      "descripcion": "Hogar carente en hacinamiento según la pobreza multidimensional (metodología 2015): 2,5 o más "
@@ -234,8 +237,11 @@ TEMAS_CENSO = {
     "N_PERSONAS": "Personas por vivienda",
     "TIPO_VIVIENDA": "Tipo de vivienda (P01)",
     "OCUPACION_VIVIENDA": "Ocupación de la vivienda (P02)",
-    "MAT_TECHO": "Material del techo (P03A)",
-    "MAT_PAREDES": "Material de los muros (P03B)",
+    # Los nombres de columna MAT_TECHO y MAT_PAREDES están invertidos respecto del contenido (ver
+    # src.data_cleaning.CENSO2017_RENOMBRE): P03A es el material de los muros exteriores y P03B el del techo.
+    # Se conservan para no romper los modelos ni los CSV; las etiquetas visibles dicen lo que miden.
+    "MAT_TECHO": "Material de los muros exteriores (P03A, columna MAT_TECHO)",
+    "MAT_PAREDES": "Material del techo (P03B, columna MAT_PAREDES)",
     "MAT_PISO": "Material del piso (P03C)",
     "ORIGEN_AGUA": "Origen del agua (P05)",
 }
@@ -424,9 +430,9 @@ def _tramos_numericos(etiquetas: pd.Series, orden: Sequence[str], objetivo: pd.S
 
 def _etiquetas_tramo(variable: str, X: pd.DataFrame, contexto: pd.DataFrame) -> Tuple[pd.Series, List[str]]:
     """Etiqueta de tramo por fila para las variables numéricas (ingreso, escolaridad, edad)."""
-    if variable == "ytotcorh":
-        # El quintil se calcula una vez sobre todos los hogares (construir_modelo) y se reutiliza en la muestra SHAP.
-        q = contexto["quintil"] if "quintil" in contexto else quintil_ingreso(X["ytotcorh"], contexto["anio"], contexto["grupo"])
+    if variable == "quintil_ingreso":
+        # El quintil del hogar dentro de su año ya viene en la matriz (src.data_cleaning.agregar_ingreso_relativo).
+        q = contexto["quintil"] if "quintil" in contexto else X["quintil_ingreso"]
         return q.map(lambda i: ETIQUETAS_QUINTIL[int(i) - 1]), ETIQUETAS_QUINTIL
     if variable == "edad":
         return X["edad"].map(lambda v: _tramo(v, TRAMOS_EDAD)), [t[2] for t in TRAMOS_EDAD]
@@ -446,8 +452,8 @@ def construir_descriptivo(X: pd.DataFrame, y: pd.Series, contexto: pd.DataFrame)
         salida.append({"clave": variable, "nombre": NOMBRES[variable],
                        "categorias": _categorias(variable, X[variable], contexto["anio"], y)})
 
-    etiquetas, orden = _etiquetas_tramo("ytotcorh", X, contexto)
-    salida.append({"clave": "ingreso", "nombre": "Quintil de ingreso del hogar (dentro de cada año)",
+    etiquetas, orden = _etiquetas_tramo("quintil_ingreso", X, contexto)
+    salida.append({"clave": "ingreso", "nombre": NOMBRES["quintil_ingreso"],
                    "categorias": _tramos_numericos(etiquetas, orden, y)})
 
     # Escolaridad solo desde los 15 años: bajo esa edad CASEN no la mide (esc_no_aplica = 1).
@@ -488,20 +494,49 @@ def construir_shap(shap_values: np.ndarray, X_muestra: pd.DataFrame, contexto: p
     return importancias, dependencia
 
 
+def _para_asociacion(clave: str, X: pd.DataFrame) -> pd.Series:
+    """Variable lista para la V de Cramér: las numéricas continuas (edad, escolaridad) se agrupan en tramos."""
+    if clave == "edad":
+        return X["edad"].map(lambda v: _tramo(v, TRAMOS_EDAD))
+    if clave == "esc":
+        return X["esc"].map(lambda v: _tramo(v, TRAMOS_ESC)).where(X["edad"] >= 15)
+    return X[clave]
+
+
 def construir_correlacion(X: pd.DataFrame, y: pd.Series) -> Dict:
+    """Matriz de asociación entre las variables de CASEN y el hacinamiento.
+
+    Pares con alguna variable nominal (tenencia, tipo de vivienda, nacionalidad): V de Cramér
+    (0 a 1, sin signo; la edad y la escolaridad se agrupan en tramos). Resto de los pares:
+    correlación de Spearman (-1 a 1). ``tipos`` indica el método de cada celda ("s" o "v").
+    """
     # Las variables derivadas (esc_no_aplica = edad < 15) quedan fuera: repetirían la edad en el mapa de calor.
     originales = [c for c in VARIABLES_CASEN if c not in DERIVADAS]
     claves = originales + [TARGET]
     datos = X[originales].astype(float).assign(**{TARGET: y.astype(float)})
     # Bajo los 15 años la escolaridad no aplica (el modelo recibe 0 más esc_no_aplica = 1): en la
-    # correlación esos ceros se leerían como "cero años de estudio", así que se excluyen. pandas
+    # asociación esos ceros se leerían como "cero años de estudio", así que se excluyen. pandas
     # calcula la correlación con los pares completos, por lo que escolaridad usa solo a los 15 o más.
     datos.loc[X["edad"] < 15, "esc"] = np.nan
-    matriz = datos.corr(method="spearman").loc[claves, claves].to_numpy()
-    matriz = np.round((matriz + matriz.T) / 2, 3)
-    np.fill_diagonal(matriz, 1.0)
-    return {"metodo": "spearman", "claves": claves, "nombres": [NOMBRES[c] for c in claves],
-            "matriz": matriz.tolist(), "nominales": NOMINALES}
+    spearman = datos.corr(method="spearman").loc[claves, claves].to_numpy()
+    categorias = {c: _para_asociacion(c, X) for c in originales}
+    categorias[TARGET] = y.astype(int)
+    n = len(claves)
+    matriz = np.zeros((n, n))
+    tipos = [["s"] * n for _ in range(n)]
+    for i in range(n):
+        for j in range(n):
+            if i == j:
+                matriz[i, j] = 1.0
+            elif claves[i] in NOMINALES or claves[j] in NOMINALES:
+                tipos[i][j] = "v"
+                matriz[i, j] = matriz[j, i] if j < i else v_cramer(categorias[claves[i]], categorias[claves[j]])
+            else:
+                matriz[i, j] = (spearman[i, j] + spearman[j, i]) / 2
+    matriz = np.round(matriz, 3)
+    return {"metodo": "mixto", "claves": claves, "nombres": [NOMBRES[c] for c in claves],
+            "matriz": matriz.tolist(), "tipos": tipos, "nominales": NOMINALES,
+            "metodos": {"s": "Correlación de Spearman (-1 a 1)", "v": "V de Cramér (0 a 1, sin signo)"}}
 
 
 def curva_roc(y: np.ndarray, proba: np.ndarray, n_puntos: int = N_PUNTOS_ROC) -> Dict:
@@ -534,22 +569,27 @@ def metricas(y: np.ndarray, proba: np.ndarray, umbral: float = 0.5) -> Dict:
 
 def construir_validacion(ruta_sin_agrupar: Path = RUTA_TUNING_SIN_AGRUPAR,
                          ruta_por_hogar: Path = RUTA_TUNING_POR_HOGAR) -> Tuple[List[Dict], List[str]]:
-    """AUC-ROC en test del RF de la Entrega Final según cómo se separó la muestra (de src.tuning)."""
+    """AUC-ROC en test del Random Forest final (profundidad 6, class_weight) según cómo se separó la muestra.
+
+    La cifra por persona sale de ``src.corrida_unificada`` (etapa ``sin_agrupar``, clave ``rf_final_sin_agrupar``);
+    las otras dos, de ``src.tuning`` (modelo ``random_forest``, que es el final).
+    """
     entradas = [
-        (ruta_sin_agrupar, "aleatorio", "Por persona (Entrega Final)",
+        (ruta_sin_agrupar, "aleatorio", "rf_final_sin_agrupar", "Por persona, sin agrupar hogares",
          "Personas de un mismo hogar repartidas entre entrenamiento y prueba: el modelo puede reconocer el hogar."),
-        (ruta_por_hogar, "aleatorio", "Por hogar",
+        (ruta_por_hogar, "aleatorio", "random_forest", "Por hogar",
          "Todas las personas de un hogar quedan en el mismo conjunto, mezclando 2017, 2022 y 2024."),
-        (ruta_por_hogar, "temporal", "Por hogar, prediciendo 2024",
+        (ruta_por_hogar, "temporal", "random_forest", "Por hogar, prediciendo 2024",
          "Entrenado con 2017 y 2022, evaluado en 2024, un año que el modelo nunca vio."),
     ]
     salida, avisos = [], []
-    for ruta, esquema, evaluacion, nota in entradas:
+    for ruta, esquema, clave_modelo, evaluacion, nota in entradas:
         try:
             datos = json.loads(Path(ruta).read_text(encoding="utf-8"))
-            auc = datos[esquema]["modelos"]["rf_entrega_final"]["evaluacion"]["auc_roc"]
+            auc = datos[esquema]["modelos"][clave_modelo]["evaluacion"]["auc_roc"]
         except (FileNotFoundError, KeyError, json.JSONDecodeError) as error:
-            avisos.append(f"No se pudo leer el AUC de '{evaluacion}' desde {Path(ruta).name} ({error}); corre python -m src.tuning.")
+            avisos.append(f"No se pudo leer el AUC de '{evaluacion}' desde {Path(ruta).name} ({error}); "
+                          "corre python -m src.tuning y python -m src.corrida_unificada --etapa sin_agrupar.")
             continue
         salida.append({"evaluacion": evaluacion, "auc_roc": _r(auc), "nota": nota})
     return salida, avisos
@@ -608,7 +648,7 @@ def construir_modelo(modelos: Optional[Dict[str, object]] = None,
     df = _construir_dataframe_unido()
     X, y = _separar_X_y(df)
     contexto = pd.DataFrame({"anio": df.loc[X.index, "anio"].astype(int), "grupo": grupos_hogar(df).loc[X.index]})
-    contexto["quintil"] = quintil_ingreso(X["ytotcorh"], contexto["anio"], contexto["grupo"])
+    contexto["quintil"] = X["quintil_ingreso"]
 
     # Esquema aleatorio por hogar (el de los modelos guardados) y temporal.
     X_train, X_val, X_test, y_train, y_val, y_test = construir_matriz_ml(aplicar_smote=False)
@@ -740,12 +780,15 @@ def construir_avisos(X: pd.DataFrame, contexto: pd.DataFrame, revisar_crudos: bo
             avisos.append(f"Hacinamiento (variable objetivo): {sum(conteo.values())} personas de la RM no tienen dato en "
                           f"CASEN ({detalle}) y se excluyeron del análisis (la variable objetivo no se imputa).")
 
-    avisos.append("El ingreso del hogar (ytotcorh) está en pesos nominales de cada año: los quintiles se calculan "
-                  "dentro de cada año y el modelo lo usa sin deflactar.")
+    avisos.append("Al modelo entra el quintil del ingreso del hogar (quintil_ingreso) dentro de su año, calculado sobre hogares "
+                  "a partir del ingreso total del hogar (ytotcorh): así la inflación entre 2017 y 2024 no distorsiona la "
+                  "comparación entre años. El ingreso en pesos nominales no es una variable del modelo.")
     avisos.append("Las tasas son de personas encuestadas, sin factor de expansión: describen la muestra, no la población.")
-    avisos.append("En tenencia, tipo de vivienda y nacionalidad los códigos no tienen orden natural: su correlación de "
-                  "Spearman depende de la numeración y debe leerse solo como indicio.")
-    avisos.append("La correlación de Spearman de la escolaridad se calcula solo con personas de 15 años o más, porque "
+    avisos.append("En tenencia, tipo de vivienda y nacionalidad los códigos no tienen orden natural, así que la asociación de "
+                  "los pares donde participan se mide con la V de Cramér (0 a 1, sin signo; la edad y la escolaridad se agrupan "
+                  "en tramos). En los demás pares se usa la correlación de Spearman (-1 a 1). Los dos tipos de valor no son "
+                  "directamente comparables.")
+    avisos.append("La asociación de la escolaridad se calcula solo con personas de 15 años o más, porque "
                   "bajo esa edad CASEN no la mide.")
     if n_test:
         avisos.append(f"SHAP se calculó sobre una muestra aleatoria de {_miles(n_shap)} de las {_miles(n_test)} personas "

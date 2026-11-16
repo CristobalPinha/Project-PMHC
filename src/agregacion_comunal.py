@@ -1,4 +1,7 @@
-"""Agregación comunal del riesgo de hacinamiento crítico (Fase 5, dashboard).
+"""Agregación comunal del riesgo de hacinamiento (Fase 5, dashboard).
+
+Hacinamiento = 2,5 o más personas por dormitorio (``hh_d_hacina``, ver
+``src.config.UMBRAL_HACINAMIENTO``); no es el hacinamiento crítico oficial (5 o más).
 
 Genera ``data/output/riesgo_comunal.csv`` con un registro por comuna y año
 (52 comunas x 2017/2022/2024), que es lo que consume el dashboard.
@@ -18,7 +21,8 @@ Decisiones de método:
   los otros folds, para no usar la misma información dos veces.
 - **Unidad de análisis.** Los CSV procesados de CASEN tienen una fila por
   persona (no por hogar), sin factor de expansión: los indicadores se leen como
-  "% de personas que viven en hogares con hacinamiento crítico", sin ponderar.
+  "% de personas que viven en hogares con hacinamiento", sin ponderar (el factor de expansión está en la columna
+  ``factor_expansion`` y se documenta en ``src.factor_expansion``).
 
 Uso: python -m src.agregacion_comunal
 """
@@ -42,7 +46,7 @@ RUTA_PREDICCIONES = RUTA_PREDICCIONES_OOF
 
 
 def predicciones_fuera_de_muestra(X: pd.DataFrame, y: pd.Series, grupos: pd.Series):
-    """Probabilidad out-of-fold de hacinamiento crítico para cada fila y el fold de cada una."""
+    """Probabilidad out-of-fold de hacinamiento para cada fila y el fold de cada una."""
     proba = np.zeros(len(y))
     fold = np.zeros(len(y), dtype=int)
     cv = StratifiedGroupKFold(n_splits=N_FOLDS, shuffle=True, random_state=RANDOM_STATE)

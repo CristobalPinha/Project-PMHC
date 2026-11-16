@@ -118,6 +118,9 @@ def test_categorias_pequenas_se_agrupan():
 
 def test_nombre_censo():
     assert "Tipo de vivienda" in nombre_censo("TIPO_VIVIENDA_PROP_4")
+    # P03A son los muros y P03B el techo: los nombres de columna están invertidos, las etiquetas no.
+    assert "muros" in nombre_censo("MAT_TECHO_PROP_2") and "P03A" in nombre_censo("MAT_TECHO_PROP_2")
+    assert "techo" in nombre_censo("MAT_PAREDES_PROP_3") and "P03B" in nombre_censo("MAT_PAREDES_PROP_3")
     assert "percentil 90" in nombre_censo("N_DORMITORIOS_P90")
 
 
@@ -148,6 +151,37 @@ def test_correlacion_simetrica_con_diagonal_1():
     assert np.all(np.abs(m) <= 1)
 
 
+def test_asociacion_usa_cramer_en_nominales_y_spearman_en_el_resto():
+    rng = np.random.default_rng(5)
+    n = 4000
+    X = pd.DataFrame(0, index=range(n), columns=VARIABLES_CASEN)
+    X["ten_viv"] = rng.integers(1, 5, n)
+    X["r1a"] = rng.integers(1, 4, n)
+    X["v1"] = rng.integers(1, 11, n)
+    X["edad"] = rng.integers(0, 90, n)
+    X["esc"] = rng.integers(0, 18, n)
+    X["quintil_ingreso"] = rng.integers(1, 6, n)
+    # Asociación no monótona con la tenencia (códigos 1 y 4 sí, 2 y 3 no): Spearman casi no la ve, V de Cramér sí.
+    y = pd.Series(np.isin(X["ten_viv"], (1, 4)).astype(int))
+    c = construir_correlacion(X, y)
+    claves = c["claves"]
+    m, t = np.array(c["matriz"]), np.array(c["tipos"])
+    i, j = claves.index("ten_viv"), claves.index(TARGET)
+    assert t[i][j] == t[j][i] == "v" and m[i][j] > 0.9
+    spearman = pd.Series(X["ten_viv"]).corr(y, method="spearman")
+    assert abs(spearman) < 0.1                                    # el método anterior no lo habría detectado
+    assert (t == t.T).all() and c["metodo"] == "mixto"
+    k = claves.index("quintil_ingreso")
+    assert t[k][claves.index("edad")] == "s" and t[k][j] == "s"   # ordinales y numéricas siguen con Spearman
+    for a in range(len(claves)):
+        for b in range(len(claves)):
+            if t[a][b] == "v":
+                assert 0 <= m[a][b] <= 1
+                assert claves[a] in c["nominales"] or claves[b] in c["nominales"]
+            elif a != b:
+                assert claves[a] not in c["nominales"] and claves[b] not in c["nominales"]
+
+
 def test_correlacion_de_escolaridad_excluye_a_los_menores_de_15():
     rng = np.random.default_rng(2)
     n = 2000
@@ -167,12 +201,13 @@ def test_correlacion_de_escolaridad_excluye_a_los_menores_de_15():
 
 
 def test_validacion_lee_los_json_y_avisa_si_faltan(tmp_path):
-    def guardar(nombre, auc_a, auc_t):
+    def guardar(nombre, auc_a, auc_t, clave):
         ruta = tmp_path / nombre
-        ruta.write_text(json.dumps({e: {"modelos": {"rf_entrega_final": {"evaluacion": {"auc_roc": a}}}}
+        ruta.write_text(json.dumps({e: {"modelos": {clave: {"evaluacion": {"auc_roc": a}}}}
                                     for e, a in (("aleatorio", auc_a), ("temporal", auc_t))}), encoding="utf-8")
         return ruta
-    filas, avisos = construir_validacion(guardar("sin.json", 0.83, 0.78), guardar("hogar.json", 0.79, 0.77))
+    filas, avisos = construir_validacion(guardar("sin.json", 0.83, 0.78, "rf_final_sin_agrupar"),
+                                    guardar("hogar.json", 0.79, 0.77, "random_forest"))
     assert [f["auc_roc"] for f in filas] == [0.83, 0.79, 0.77] and avisos == []
     filas, avisos = construir_validacion(tmp_path / "no_existe.json", tmp_path / "hogar.json")
     assert len(filas) == 2 and len(avisos) == 1
@@ -211,7 +246,9 @@ def test_real_desempeno_y_umbrales(modelo_real):
         assert (roc["fpr"][0], roc["tpr"][0], roc["fpr"][-1], roc["tpr"][-1]) == (0, 0, 1, 1)
         assert 80 <= len(roc["fpr"]) <= 101
         assert 0 < m["umbral_validacion"][modelo] < 1
-    assert [v["auc_roc"] for v in m["validacion"]] == sorted([v["auc_roc"] for v in m["validacion"]], reverse=True)
+    # La evaluación por persona (con filtración) es la más alta; las otras dos van por hogar.
+    aucs = [v["auc_roc"] for v in m["validacion"]]
+    assert aucs[0] == max(aucs) and len(aucs) == 3
 
 
 def test_real_shap_descriptivo_y_correlacion(modelo_real):

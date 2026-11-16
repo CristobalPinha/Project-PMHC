@@ -9,12 +9,12 @@
   const MENOS = '−';
 
   function decimal(valor, digitos = 2) {
-    return valor == null || Number.isNaN(valor) ? '—' : valor.toFixed(digitos).replace('.', ',').replace('-', MENOS);
+    return valor == null || Number.isNaN(valor) ? 's/d' : valor.toFixed(digitos).replace('.', ',').replace('-', MENOS);
   }
 
-  /** 0.2051 -> "20,5%"; null/undefined -> "—". */
+  /** 0.2051 -> "20,5%"; null/undefined -> "s/d". */
   function porcentaje(valor, digitos = 1) {
-    return valor == null ? '—' : decimal(valor * 100, digitos) + '%';
+    return valor == null ? 's/d' : decimal(valor * 100, digitos) + '%';
   }
 
   /** Diferencia entre dos proporciones en puntos porcentuales, sin signo. */
@@ -30,7 +30,7 @@
   }
 
   function entero(valor) {
-    return valor == null ? '—' : ENTERO.format(valor);
+    return valor == null ? 's/d' : ENTERO.format(valor);
   }
 
   function flecha(delta) {

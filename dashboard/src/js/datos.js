@@ -31,7 +31,7 @@
     const texto = nodo ? nodo.textContent.trim() : '';
     if (!texto || texto.startsWith('/*@@')) {
       throw new ErrorDatos('sin_datos',
-        'Este archivo no trae datos incrustados. Genera el dashboard con python -m dashboard.build.');
+        'Este archivo no trae datos incrustados. Genera el tablero con python -m dashboard.build.');
     }
     try {
       return JSON.parse(texto);
@@ -45,7 +45,7 @@
   function validar(c) {
     if (!c || c.esquema !== ESQUEMA) {
       throw new ErrorDatos('esquema',
-        `El dashboard espera el esquema ${ESQUEMA} y recibió ${c && c.esquema ? c.esquema : 'otro formato'}.`);
+        `El tablero espera el esquema ${ESQUEMA} y recibió ${c && c.esquema ? c.esquema : 'otro formato'}.`);
     }
     ['meta', 'comunas', 'series', 'regional'].forEach(k => {
       if (!c[k]) throw new ErrorDatos('incompleto', `Falta la sección "${k}" en los datos.`);
@@ -74,7 +74,7 @@
 
   function errorModelo(detalle) {
     return new ErrorDatos('modelo',
-      `La sección "modelo" de los datos está corrupta: ${detalle}. Vuelve a generarla con python main.py y reconstruye el dashboard.`);
+      `La sección "modelo" de los datos está corrupta: ${detalle}. Vuelve a generarla con python main.py y reconstruye el tablero.`);
   }
 
   function listaNoVacia(m, clave) {

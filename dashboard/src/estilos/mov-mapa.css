@@ -1,0 +1,68 @@
+/* Movimiento del mapa coropletico: cambio de nivel entre anios y escalas, hover, seleccion y tooltip.
+   Reglas: solo transform y opacity en HTML (en SVG tambien fill, stroke y stroke-dashoffset), duraciones y curvas de
+   tokens.css (--mov-*, --curva-*), sin transition: all, estados iniciales solo dentro de @keyframes con fill-mode both
+   (asi, con prefers-reduced-motion, base.css deja el estado final), movimiento interrumpible. */
+
+/* ---- cambio de nivel (anio o escala) y enfasis de borde ------------------------------------------
+   mapa.js solo reasigna data-nivel; el color se interpola aqui. Todas las comunas cambian a la vez
+   (sin desfase: el desfase no explicaria nada del dato). Si la persona cambia de anio a mitad de la
+   transicion, el navegador parte del color intermedio actual hacia el nuevo, sin saltos. */
+.comuna {
+  transition:
+    fill var(--mov-base) var(--curva-suave),
+    stroke var(--mov-rapido) var(--curva-suave),
+    stroke-width var(--mov-rapido) var(--curva-suave);
+}
+
+/* ---- resalte de cursor y foco: capa propia encima de todas las comunas ---------------------------
+   Se funde por opacidad; el trazo (d) cambia al pasar de una comuna a otra, sin reordenar el SVG.
+   La regla de componentes.css (.comuna:hover / :focus-visible) queda debajo como respaldo. */
+.comuna-resalte {
+  fill: none;
+  stroke: var(--texto);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  pointer-events: none;
+  opacity: 0;
+  transition:
+    opacity var(--mov-rapido) var(--curva-suave),
+    stroke var(--mov-rapido) var(--curva-suave),
+    stroke-width var(--mov-rapido) var(--curva-suave);
+}
+.comuna-resalte.activo { opacity: 1; }
+.comuna-resalte[data-modo="foco"] { stroke: var(--foco); stroke-width: 3; }
+
+/* ---- contorno de la comuna seleccionada: fundido de entrada y de salida ------------------------- */
+.comuna-borde {
+  opacity: 0;
+  transition: opacity var(--mov-rapido) var(--curva-suave);   /* salida */
+}
+.comuna-borde.activo {
+  opacity: 1;
+  transition: opacity var(--mov-base) var(--curva-salida);    /* entrada */
+}
+
+/* ---- tooltip -------------------------------------------------------------------------------------
+   Posicion: left/top (fixed) los pone mapa.js sin transicion; transform solo sube 8 px al entrar
+   (de translate -100% - 4px a -100% - 12px) y baja otros 8 px al salir. Entra en 120 ms y sale en 80 ms.
+   Si se pasa de una comuna a otra, ocultar() y mostrar() ocurren en la misma tarea y no hay parpadeo;
+   si hay un hueco entre ambas, la transicion se invierte desde el punto en que va. */
+.tooltip {
+  --tt-salida: 80ms;
+  transform: translate(-50%, calc(-100% - 4px));
+  transition:
+    opacity var(--tt-salida) var(--curva-suave),
+    transform var(--tt-salida) var(--curva-suave);
+}
+.tooltip.visible {
+  transform: translate(-50%, calc(-100% - 12px));
+  transition:
+    opacity var(--mov-rapido) var(--curva-salida),
+    transform var(--mov-rapido) var(--curva-salida);
+}
+
+/* ---- colores forzados (alto contraste): el resalte usa los mismos colores del sistema ---------- */
+@media (forced-colors: active) {
+  .comuna-resalte { stroke: CanvasText; }
+  .comuna-resalte[data-modo="foco"] { stroke: Highlight; }
+}

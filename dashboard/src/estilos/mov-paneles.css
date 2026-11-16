@@ -1,0 +1,82 @@
+/* Movimiento de indicadores, filtros, leyenda, detalle y ranking.
+   Reglas: solo transform y opacity en HTML (en SVG tambien fill, stroke y stroke-dashoffset), duraciones y curvas de
+   tokens.css (--mov-*, --curva-*), sin transition: all, estados iniciales solo dentro de @keyframes con fill-mode both
+   (asi, con prefers-reduced-motion, base.css deja el estado final), movimiento interrumpible. */
+
+:root {
+  --mov-fundido: 150ms;   /* fundido corto de textos que cambian (rangos de la leyenda, detalle de otra comuna) */
+}
+
+/* ---- indicadores: las cifras cuentan hasta el nuevo valor (js/paneles.js) ----------------------------------
+   Con cifras tabulares el ancho de cada digito es fijo y el texto no baila mientras cuenta. */
+.indicador-valor { font-variant-numeric: tabular-nums; }
+
+/* ---- control segmentado de ano y escala: indicador deslizante --------------------------------------------
+   El indicador es un hermano decorativo (aria-hidden) de los botones. Se posiciona con transform (translateX para
+   el lugar, scaleX para el ancho de cada opcion) y solo existe cuando paneles.js pudo medir el grupo: mientras
+   tanto cada boton conserva su propio resaltado. */
+#ctl-anio, #ctl-escala { position: relative; }
+
+.segmentado-indicador {
+  position: absolute; left: 0; top: 0;
+  border-radius: var(--radio-control);
+  background: var(--superficie);
+  box-shadow: 0 0 0 1px var(--linea-fuerte);
+  transform-origin: 0 50%;
+  opacity: 0;
+  pointer-events: none;
+  transition: transform var(--mov-base) var(--curva-salida);
+}
+.segmentado-indicador.sin-transicion { transition: none; }
+
+.segmentado-desliza > .segmentado-indicador { opacity: 1; }
+.segmentado-desliza > button { position: relative; }   /* los botones pintan sobre el indicador (van despues en el arbol) */
+.segmentado-desliza > button[aria-pressed="true"] { background: transparent; box-shadow: none; }
+
+/* ---- leyenda: fundido cruzado de los cortes de cada rango --------------------------------------------------- */
+.leyenda-rango { position: relative; }
+.rango-sale {
+  position: absolute; left: 0; top: 0; white-space: nowrap; pointer-events: none;
+  animation: mov-rango-sale var(--mov-fundido) var(--curva-suave) both;
+}
+.rango-entra {
+  display: block;   /* misma linea base que el texto saliente, que va superpuesto en el mismo lugar */
+  animation: mov-rango-entra var(--mov-fundido) var(--curva-suave) both;
+}
+@keyframes mov-rango-sale { from { opacity: 1; } to { opacity: 0; } }
+@keyframes mov-rango-entra { from { opacity: 0; } to { opacity: 1; } }
+
+/* ---- detalle de la comuna seleccionada --------------------------------------------------------------------------
+   Entrada desde el estado vacio: fundido con 6 px de desplazamiento. Cambio o retiro de la comuna: fundido corto. */
+.mov-detalle-entra { animation: mov-detalle-entra var(--mov-base) var(--curva-salida) both; }
+.mov-detalle-cambia { animation: mov-detalle-cambia var(--mov-fundido) var(--curva-suave) both; }
+@keyframes mov-detalle-entra {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes mov-detalle-cambia { from { opacity: 0; } to { opacity: 1; } }
+
+/* ---- ranking: fondo de la fila seleccionada con fundido ------------------------------------------------------------
+   El fondo pasa del <td> a un pseudo-elemento cuyo opacity se anima; el color es el mismo (--acento-suave). Las
+   filas se redibujan en cada cambio, asi que el fundido solo corre en la fila recien seleccionada (.recien).
+   El reordenamiento de filas (FLIP) lo anima paneles.js con transform. */
+.ranking-marco tbody tr.seleccionada > td,
+.ranking-marco tbody tr.seleccionada:hover > td {
+  background: transparent;
+  position: relative; z-index: 0;
+}
+.ranking-marco tbody tr.seleccionada > td::before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background: var(--acento-suave);
+  pointer-events: none;
+}
+.ranking-marco tbody tr.seleccionada.recien > td::before {
+  animation: mov-fondo-fila var(--mov-base) var(--curva-suave) both;
+}
+@keyframes mov-fondo-fila { from { opacity: 0; } to { opacity: 1; } }
+
+/* ---- colores forzados (Windows alto contraste): el fondo no se pinta, se marca con borde ---------------------- */
+@media (forced-colors: active) {
+  .segmentado-indicador { border: 1px solid Highlight; }
+  .ranking-marco tbody tr.seleccionada > td::before { background: transparent; border-block: 1px solid Highlight; }
+}

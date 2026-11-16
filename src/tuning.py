@@ -1,5 +1,5 @@
 """Optimización de hiperparámetros (Fase 3.3, OE3) para los modelos de hacinamiento
-crítico — CASEN 2017/2022/2024 + Censo 2017 comunal.
+(2,5 o más personas por dormitorio) — CASEN 2017/2022/2024 + Censo 2017 comunal.
 
 Complementa a ``src.models`` (modelos base, Fase 3.2): aplica
 ``RandomizedSearchCV`` (Random Forest) y ``GridSearchCV`` (Regresión Logística)
@@ -26,6 +26,12 @@ Se ejecuta con dos esquemas: split aleatorio estratificado (70/15/15) y split
 temporal (train 2017+2022, test 2024, pendiente C3). En cada uno se evalúa
 también el modelo de la Entrega Final como referencia. Los resultados quedan
 en ``reports/tuning_resultados.json``.
+
+Fase 6 (corrida unificada): la búsqueda se repitió con los datos finales (``quintil_ingreso``
+como variable de ingreso) y registra, además, el AUC-ROC, la precisión promedio y el F1 de cada
+fold de la mejor configuración (``cv_por_fold``) y la tabla de todas las combinaciones probadas
+(``candidatas``). Las demás cifras del informe (intervalos, ablación del Censo, modelo por hogar,
+SHAP) salen de ``src.corrida_unificada``, que parte de estos resultados.
 
 Uso: python -m src.tuning
 """
@@ -58,7 +64,7 @@ N_FOLDS = 5
 N_ITER_RF = 25
 # Trabajos en paralelo de la búsqueda. Limitado porque los bosques profundos
 # (max_depth=None) ocupan mucha memoria por proceso.
-N_JOBS = 4
+N_JOBS = 5
 SCORING = {"roc_auc": "roc_auc", "average_precision": "average_precision", "f1": "f1"}
 REFIT = "roc_auc"
 RUTA_RESULTADOS = Path("reports/tuning_resultados.json")
@@ -162,14 +168,33 @@ def evaluar(modelo, X_val, y_val, X_test, y_test) -> Dict[str, object]:
     }
 
 
+def _tabla_candidatas(r) -> list:
+    """Todas las combinaciones probadas, con AUC-ROC por fold (para auditar la búsqueda)."""
+    filas = []
+    for j, p in enumerate(r["params"]):
+        filas.append({
+            "balanceo": _nombre_balanceo(p),
+            "hiperparametros": {k.replace("clf__", ""): v for k, v in p.items() if k.startswith("clf__") and k != "clf__class_weight"},
+            "auc_media": round(float(r["mean_test_roc_auc"][j]), 4),
+            "auc_desv": round(float(r["std_test_roc_auc"][j]), 4),
+            "ap_media": round(float(r["mean_test_average_precision"][j]), 4),
+            "f1_media": round(float(r["mean_test_f1"][j]), 4),
+            "auc_por_fold": [round(float(r[f"split{k}_test_roc_auc"][j]), 4) for k in range(N_FOLDS)],
+        })
+    return sorted(filas, key=lambda f: -f["auc_media"])
+
+
 def _resumen_busqueda(busqueda) -> Dict[str, object]:
     i = busqueda.best_index_
     r = busqueda.cv_results_
     params = {k.replace("clf__", ""): v for k, v in busqueda.best_params_.items() if k.startswith("clf__") and k != "clf__class_weight"}
+    por_fold = {m: [round(float(r[f"split{k}_test_{m}"][i]), 4) for k in range(N_FOLDS)] for m in SCORING}
     return {
         "balanceo": _nombre_balanceo(busqueda.best_params_),
         "hiperparametros": params,
         "cv": {m: {"media": round(float(r[f"mean_test_{m}"][i]), 4), "desv": round(float(r[f"std_test_{m}"][i]), 4)} for m in SCORING},
+        "cv_por_fold": por_fold,
+        "candidatas": _tabla_candidatas(r),
         "cv_por_balanceo": {
             nombre: round(float(max(r["mean_test_roc_auc"][j] for j, p in enumerate(r["params"]) if _nombre_balanceo(p) == nombre)), 4)
             for nombre in BALANCEOS

@@ -1,4 +1,4 @@
-/* Componentes del dashboard. Sin sombras ni tarjetas anidadas: los bloques se
+/* Componentes del tablero. Sin sombras ni tarjetas anidadas: los bloques se
    separan con líneas finas y el color queda reservado para los datos. */
 
 /* ---- cabecera ---------------------------------------------------------- */
@@ -121,7 +121,7 @@
 
 .tooltip {
   position: fixed; z-index: 40; pointer-events: none;
-  max-width: 16rem; padding: var(--e-2) var(--e-3);
+  width: max-content; max-width: 16rem; padding: var(--e-2) var(--e-3);
   background: var(--texto); color: var(--pagina);
   border-radius: var(--radio-control); font-size: 0.8125rem; line-height: 1.45;
   opacity: 0; transform: translate(-50%, calc(-100% - 12px));
@@ -151,7 +151,7 @@
 .tabla tbody tr:last-child > * { border-bottom: 0; }
 .tabla .ic { display: block; font-size: 0.75rem; color: var(--texto-3); }
 
-.ranking-marco { max-height: 34rem; overflow-y: auto; overflow-x: auto; margin: 0 -0.375rem; }
+.ranking-marco { max-height: 34rem; overflow-y: auto; overflow-x: auto; margin: 0 -0.375rem; scroll-padding-top: 2.5rem; }
 .ranking-marco thead th { position: sticky; top: 0; background: var(--superficie); z-index: 1; }
 .ranking-marco tbody tr { cursor: pointer; }
 .ranking-marco tbody tr:hover td { background: var(--superficie-2); }
@@ -198,6 +198,10 @@ th[aria-sort] .orden .flecha { opacity: 1; color: var(--acento); }
 /* ---- notas metodológicas ---------------------------------------------------------- */
 .notas { border-top: 1px solid var(--linea); padding-top: var(--e-5); }
 .notas h2 { font-size: 1rem; margin-bottom: var(--e-4); }
+/* Definición de la variable objetivo: encabeza las notas del mapa y la sección "El modelo en simple". */
+.definicion { font-size: 0.875rem; color: var(--texto-2); line-height: 1.6; max-width: 75ch; margin: 0 0 var(--e-4); padding-left: var(--e-3); border-left: 2px solid var(--linea); }
+.definicion strong { color: var(--texto); font-weight: 600; }
+.seccion-cabeza .definicion { margin: var(--e-3) 0 0; }
 .notas-grilla { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--e-4) var(--e-6); }
 .notas-grilla h3 { font-size: 0.875rem; margin-bottom: var(--e-1); }
 .notas-grilla p { font-size: 0.875rem; color: var(--texto-2); line-height: 1.6; max-width: 60ch; }

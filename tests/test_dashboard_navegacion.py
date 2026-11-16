@@ -193,7 +193,70 @@ def test_panel_modelo_sin_cifras_de_resultados(arbol):
             juntar(h)
     juntar(panel)
     cifras = set(re.findall(r"\d+(?:,\d+)?%?", " ".join(texto)))
-    assert cifras <= {"0,5", "1", "2,5", "2017", "2022", "2024"}, cifras
+    # "5" viene de la definición de la variable objetivo ("hacinamiento crítico oficial (5 o más)").
+    assert cifras <= {"0,5", "1", "2,5", "5", "2017", "2022", "2024"}, cifras
+
+
+# --- nombre de la variable objetivo -------------------------------------------------
+# La variable objetivo es "hacinamiento" (2,5 o más personas por dormitorio). "Hacinamiento
+# crítico" es la categoría oficial de 5 o más, que el tablero no mide: solo puede nombrarse en
+# la aclaración de la definición. El cuarto nivel del mapa se rotula "Muy alto".
+
+ACLARACION = "No equivale al umbral oficial de 5 o más personas por dormitorio."
+DEFINICION = ("Hacinamiento: hogares con 2,5 o más personas por dormitorio de uso exclusivo, según el indicador de "
+              "carencia de hacinamiento de la pobreza multidimensional de CASEN. " + ACLARACION)
+ATRIBUTOS_DE_TEXTO = ("aria-label", "title", "alt", "placeholder", "content", "data-q")
+
+
+def _texto_de(nodo):
+    partes = []
+
+    def juntar(n):
+        partes.extend(n.texto)
+        for h in n.hijos:
+            juntar(h)
+    juntar(nodo)
+    return " ".join(" ".join(partes).split())
+
+
+def test_titulo_del_tablero(arbol):
+    assert _texto_de(next(n for n in arbol.nodos if n.tag == "h1")) == "Riesgo de hacinamiento por comuna"
+    assert "Riesgo de hacinamiento por comuna" in _texto_de(next(n for n in arbol.nodos if n.tag == "title"))
+
+
+def test_definicion_de_la_variable_en_ambas_pestanas(arbol):
+    definiciones = [n for n in arbol.nodos if n.attrs.get("class") == "definicion"]
+    assert len(definiciones) == 2
+    for d in definiciones:
+        # El término va en <strong> y el resto es texto del párrafo (el árbol no guarda el orden entre ambos).
+        assert [(h.tag, _texto_de(h)) for h in d.hijos] == [("strong", "Hacinamiento:")]
+        assert "Hacinamiento: " + " ".join("".join(d.texto).split()) == DEFINICION
+    assert definiciones[0].dentro_de("notas") and definiciones[0].dentro_de("panel-mapa")
+    assert definiciones[1].dentro_de("panel-modelo")
+
+
+def test_textos_sin_hacinamiento_critico(arbol):
+    visibles = " ".join(arbol.texto_visible)
+    assert visibles.count(ACLARACION) == 2
+    textos = [visibles.replace(ACLARACION, "")]
+    textos += [n.attrs[a] or "" for n in arbol.nodos for a in ATRIBUTOS_DE_TEXTO if a in n.attrs]
+    con_critico = [t for t in textos if re.search(r"cr[ií]tic", t, re.IGNORECASE)]
+    assert not con_critico, con_critico
+
+
+def test_textos_generados_por_js_sin_critico(html):
+    # Lo que escriben los scripts (leyenda, tooltip, tabla, detalle, anuncios) no pasa por el árbol:
+    # se revisa el código incrustado. La clave interna "critico" (sin tilde) sí se conserva.
+    scripts = html[html.index("// --- js/formato.js ---"):]
+    assert not re.search(r"cr[ií]tic[oa]s?\b", scripts.replace("critico", ""), re.IGNORECASE)
+    assert re.search(r"critico:\s*'Muy alto'", scripts)
+
+
+def test_textos_visibles_sin_dashboard(arbol):
+    textos = arbol.texto_visible + [n.attrs[a] or "" for n in arbol.nodos for a in ATRIBUTOS_DE_TEXTO if a in n.attrs]
+    # Se aceptan los nombres de archivo y de módulo (src/exportar_dashboard.py, dashboard.build).
+    restantes = [t for t in textos if re.search(r"dashboard", re.sub(r"[\w/.]*dashboard[./_]\w+", "", t), re.IGNORECASE)]
+    assert not restantes, restantes
 
 
 # --- scripts y estilos ------------------------------------------------------------

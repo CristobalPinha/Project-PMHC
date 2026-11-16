@@ -29,8 +29,17 @@ RUTAS_CASEN = {
 }
 RUTA_CENSO2017 = f"{DIRECTORIO_PROCESADOS}/censo2017_rm_distribucion_comunal.csv"
 
+# Variable objetivo: hacinamiento = 2,5 o más personas por dormitorio (src.config.UMBRAL_HACINAMIENTO).
 TARGET = "hh_d_hacina"
-COLUMNAS_NO_PREDICTIVAS = ["region", "estrato", "comuna", "comuna_nombre", "anio", "COMUNA", "COMUNA_NOMBRE", "id_hogar"]
+
+# Ingreso: al modelo entra el quintil del ingreso del hogar dentro de cada año
+# (src.data_cleaning.agregar_ingreso_relativo). El ingreso nominal (ytotcorh) y el
+# percentil quedan como columnas no predictivas; ``_separar_X_y(ingreso=...)``
+# permite comparar las alternativas (src.comparar_ingreso).
+INGRESO_PREDICTIVO = "quintil_ingreso"
+VARIANTES_INGRESO = ["ytotcorh", "quintil_ingreso", "percentil_ingreso"]
+COLUMNAS_NO_PREDICTIVAS = ["region", "estrato", "comuna", "comuna_nombre", "anio", "COMUNA", "COMUNA_NOMBRE", "id_hogar",
+                           "factor_expansion"]
 
 
 def _cargar_casen_consolidado(rutas: dict = RUTAS_CASEN) -> pd.DataFrame:
@@ -95,10 +104,14 @@ def _construir_dataframe_unido() -> pd.DataFrame:
     return df.dropna(subset=[TARGET])
 
 
-def _separar_X_y(df: pd.DataFrame) -> Tuple[pd.DataFrame, pd.Series]:
-    """Separa target y descarta columnas no predictivas; elimina filas con NaN residual."""
+def _separar_X_y(df: pd.DataFrame, ingreso: str = INGRESO_PREDICTIVO) -> Tuple[pd.DataFrame, pd.Series]:
+    """Separa target y descarta columnas no predictivas; elimina filas con NaN residual.
+
+    De las variantes de ingreso solo entra ``ingreso`` (por defecto el quintil dentro de cada año).
+    """
     y = df[TARGET].astype(int)
-    columnas_a_eliminar = [c for c in COLUMNAS_NO_PREDICTIVAS if c in df.columns] + [TARGET]
+    otras_variantes = [c for c in VARIANTES_INGRESO if c != ingreso]
+    columnas_a_eliminar = [c for c in COLUMNAS_NO_PREDICTIVAS + otras_variantes if c in df.columns] + [TARGET]
     X = df.drop(columns=columnas_a_eliminar)
 
     filas_validas = X.dropna().index

@@ -12,48 +12,49 @@
   },
   "aleatorio": {
     "n": {
-      "train": 85353,
-      "val": 18290,
-      "test": 18290
+      "train": 85066,
+      "val": 18228,
+      "test": 18229
     },
     "modelos": {
       "rf_entrega_final": {
         "evaluacion": {
-          "auc_roc": 0.8305,
-          "average_precision": 0.3231,
+          "auc_roc": 0.8145,
+          "average_precision": 0.3102,
           "umbral_0_5": {
             "umbral": 0.5,
-            "f1": 0.3456,
-            "precision": 0.2263,
-            "recall": 0.7309,
+            "f1": 0.3347,
+            "precision": 0.2213,
+            "recall": 0.6863,
             "matriz_confusion": [
               [
-                12699,
-                3993
+                12775,
+                3857
               ],
               [
-                430,
-                1168
+                501,
+                1096
               ]
             ]
           },
           "umbral_validacion": {
-            "umbral": 0.6027,
-            "f1": 0.3934,
-            "precision": 0.311,
-            "recall": 0.535,
+            "umbral": 0.5852,
+            "f1": 0.3497,
+            "precision": 0.2578,
+            "recall": 0.5435,
             "matriz_confusion": [
               [
-                14798,
-                1894
+                14133,
+                2499
               ],
               [
-                743,
-                855
+                729,
+                868
               ]
             ]
           }
-        }
+        },
+        "valor_corrida_21_10": 0.8305
       },
       "random_forest": {
         "balanceo": "class_weight",
@@ -182,6 +183,166 @@
           }
         },
         "segundos": 81
+      },
+      "rf_final_sin_agrupar": {
+        "evaluacion": {
+          "auc_roc": 0.8238,
+          "average_precision": 0.3146,
+          "umbral_0_5": {
+            "umbral": 0.5,
+            "f1": 0.327,
+            "precision": 0.2068,
+            "recall": 0.7815,
+            "matriz_confusion": [
+              [
+                11845,
+                4787
+              ],
+              [
+                349,
+                1248
+              ]
+            ]
+          },
+          "umbral_validacion": {
+            "umbral": 0.5826,
+            "f1": 0.3541,
+            "precision": 0.2415,
+            "recall": 0.6637,
+            "matriz_confusion": [
+              [
+                13302,
+                3330
+              ],
+              [
+                537,
+                1060
+              ]
+            ]
+          }
+        }
+      }
+    },
+    "recalculado_fase6": {
+      "nota": "Split por persona con los datos finales (quintil_ingreso). Solo rf_entrega_final, rf_final y rf_sin_agrupar se recalcularon; la búsqueda sin agrupar de la corrida del 21/10 es histórica.",
+      "rf_entrega_final": {
+        "auc_roc": 0.8145,
+        "average_precision": 0.3102,
+        "umbral_0_5": {
+          "umbral": 0.5,
+          "f1": 0.3347,
+          "precision": 0.2213,
+          "recall": 0.6863,
+          "matriz_confusion": [
+            [
+              12775,
+              3857
+            ],
+            [
+              501,
+              1096
+            ]
+          ]
+        },
+        "umbral_validacion": {
+          "umbral": 0.5852,
+          "f1": 0.3497,
+          "precision": 0.2578,
+          "recall": 0.5435,
+          "matriz_confusion": [
+            [
+              14133,
+              2499
+            ],
+            [
+              729,
+              868
+            ]
+          ]
+        }
+      },
+      "rf_final": {
+        "auc_roc": 0.8238,
+        "average_precision": 0.3146,
+        "umbral_0_5": {
+          "umbral": 0.5,
+          "f1": 0.327,
+          "precision": 0.2068,
+          "recall": 0.7815,
+          "matriz_confusion": [
+            [
+              11845,
+              4787
+            ],
+            [
+              349,
+              1248
+            ]
+          ]
+        },
+        "umbral_validacion": {
+          "umbral": 0.5826,
+          "f1": 0.3541,
+          "precision": 0.2415,
+          "recall": 0.6637,
+          "matriz_confusion": [
+            [
+              13302,
+              3330
+            ],
+            [
+              537,
+              1060
+            ]
+          ]
+        }
+      },
+      "rf_sin_agrupar": {
+        "auc_roc": 0.8877,
+        "average_precision": 0.4532,
+        "umbral_0_5": {
+          "umbral": 0.5,
+          "f1": 0.485,
+          "precision": 0.4503,
+          "recall": 0.5254,
+          "matriz_confusion": [
+            [
+              15608,
+              1024
+            ],
+            [
+              758,
+              839
+            ]
+          ]
+        },
+        "umbral_validacion": {
+          "umbral": 0.4652,
+          "f1": 0.4879,
+          "precision": 0.4214,
+          "recall": 0.5792,
+          "matriz_confusion": [
+            [
+              15362,
+              1270
+            ],
+            [
+              672,
+              925
+            ]
+          ]
+        },
+        "cv_auc_por_persona": {
+          "media": 0.8717353460493957,
+          "desv": 0.004954718000387777,
+          "por_fold": [
+            0.8713872273560623,
+            0.8660192474730072,
+            0.8797851164347167,
+            0.874147064234827,
+            0.8673380747483656
+          ]
+        }
       }
     }
   },

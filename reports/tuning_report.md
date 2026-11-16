@@ -1,178 +1,159 @@
-# Optimización de hiperparámetros y validación temporal (OE3)
+# Optimización de hiperparámetros, validación temporal y corrida unificada (OE3)
 
-**Fecha:** 21 y 22/10/2026
-**Pendientes que resuelve:** C2 (tuning), C3 (validación temporal), C4 (balanceo redundante), C5 (umbral con el conjunto de validación), C6 (documentar la selección de hiperparámetros) y C8 (FutureWarning de `LogisticRegression`).
-**Código:** `src/tuning.py`, `src/features.py`, `src/agregacion_comunal.py`, `src/data_cleaning.py`, `src/models.py`.
-**Resultados completos:** `reports/tuning_resultados.json` (evaluación por hogar) y `reports/tuning_resultados_sin_agrupar.json` (corrida anterior, con la filtración).
+**Fecha de la corrida unificada:** 15 y 16/11/2026 (Fase 6). Reemplaza la versión del 21 y 22/10/2026.
+**Código:** `src/tuning.py` (búsqueda), `src/corrida_unificada.py` y `src/evaluacion_robusta.py` (todo lo demás), `src/features.py`, `src/agregacion_comunal.py`, `src/exportar_modelo.py`, `src/models.py`.
+**Resultados completos:** `reports/tuning_resultados.json` (búsqueda), `reports/corrida_unificada.json` (todo lo demás) y `reports/tuning_resultados_sin_agrupar.json` (referencia sin agrupar por hogar).
 
 ---
 
 ## 1. Resumen
 
-- Al optimizar los modelos se detectó una **filtración por hogar**: CASEN tiene una fila por persona, pero la variable objetivo y las variables de vivienda son del hogar. Con un split aleatorio por persona, los integrantes de un mismo hogar quedaban repartidos entre entrenamiento y prueba, y el modelo podía reconocer el hogar en vez de predecir.
-- Se corrigió evaluando **por hogar**: todas las personas de un hogar quedan siempre en el mismo conjunto (split y validación cruzada agrupados por `folio`).
-- Con la evaluación corregida, el **Random Forest final obtiene AUC-ROC 0,800 en validación cruzada sobre todos los datos**, 0,785 en un split de prueba por hogar y **0,789 al predecir 2024** con un modelo entrenado en 2017 y 2022. La **hipótesis (AUC-ROC > 0,75) se mantiene** en todos los esquemas.
-- El 0,830 reportado en la Entrega Final estaba inflado por la filtración: el mismo modelo, evaluado por hogar, obtiene 0,797.
-- La mejor estrategia de balanceo es **`class_weight="balanced"` sin SMOTE**, para ambos modelos.
-- El modelo final no es el de mayor AUC individual, sino uno equivalente dentro del margen de la validación cruzada que reproduce mejor el riesgo por comuna (sección 5).
-- El 22/10 se corrigieron además dos imputaciones de la limpieza (sección 9). No cambiaron los resultados de forma apreciable (AUC fuera de muestra 0,801 → 0,800).
-
-**Qué corrida produce cada cifra.** Las secciones 3 y 4 (búsqueda de hiperparámetros y resultados por esquema) provienen de la corrida del tuning del 21/10, con la limpieza anterior a la corrección de la sección 9. Esa corrida no se repitió, porque la validación cruzada sobre todos los datos casi no varió con la corrección (0,801 → 0,800). Las secciones 5 y 6 se recalcularon con los datos corregidos.
+- **Una sola corrida.** Todas las cifras de este informe salen del mismo código y de los mismos datos finales: 121.523 personas de 40.832 hogares, 68 variables, con `quintil_ingreso` (quintil del ingreso del hogar dentro de su año) como variable de ingreso en lugar del ingreso nominal. En el Avance 2 las cifras venían de corridas con datos distintos.
+- **Evaluación por hogar.** CASEN tiene una fila por persona, pero el hacinamiento y la vivienda son del hogar. Los splits y los folds (`StratifiedGroupKFold`) mantienen a todas las personas de un hogar del mismo lado.
+- **Desempeño del Random Forest final** (validación cruzada de 5 folds sobre todos los datos): AUC-ROC **0,804 ± 0,006** por fold (global 0,803, IC 95 % por bootstrap por hogar [0,796; 0,810]); precisión promedio 0,284 ± 0,021 frente a una línea base de 0,088. La **hipótesis (AUC-ROC > 0,75) se mantiene** con el límite inferior del IC a 0,046 sobre el umbral.
+- **El desempeño se mantiene al predecir un año no visto:** entrenado con 2017 y 2022, el Random Forest obtiene 0,803 en 2024 (IC 95 % [0,789; 0,817]).
+- **Random Forest y Regresión Logística rinden lo mismo.** Diferencia de AUC-ROC de 0,0025 a favor del Random Forest, con IC 95 % pareado [-0,002; 0,007]: no es distinguible de cero.
+- **Cambió el modelo final** respecto del Avance 2: vuelve a la configuración que eligió la búsqueda (profundidad máxima 6) porque la regla de selección, fijada sin usar 2024, la prefiere (sección 5). La profundidad 12 queda como alternativa documentada.
+- La mejor estrategia de balanceo sigue siendo **`class_weight="balanced"` sin SMOTE**, para ambos modelos y ambos esquemas.
 
 ## 2. Método
 
 | Elemento | Decisión |
 |---|---|
-| Esquemas | (a) Split aleatorio por hogar 70/15/15. (b) Split temporal: entrenamiento 2017 y 2022, prueba 2024 completo. |
-| Validación cruzada | `StratifiedGroupKFold`, k = 5, agrupada por hogar y estratificada por la clase. |
+| Esquemas de la búsqueda | (a) Split aleatorio por hogar 70/15/15 (train 85.025, validación 18.219, prueba 18.279). (b) Split temporal: entrenamiento 2017 y 2022 (69.036 más 11.878 de validación), prueba 2024 completo (40.609). |
+| Validación cruzada de la búsqueda | `StratifiedGroupKFold`, k = 5, agrupada por hogar, sobre el conjunto de entrenamiento. |
 | Búsqueda Random Forest | `RandomizedSearchCV`, 25 combinaciones: `n_estimators` (200 a 600), `max_depth` (4 a sin límite), `min_samples_leaf`, `min_samples_split`, `max_features`. |
 | Búsqueda Regresión Logística | `GridSearchCV` sobre C (0,01 a 10). |
-| Balanceo | Hiperparámetro más: solo SMOTE, solo `class_weight`, o ambos. SMOTE se aplica dentro de cada fold, nunca antes de la validación cruzada. |
-| Métrica de selección | AUC-ROC (la métrica de la hipótesis; no depende del umbral). También se registran F1 y precisión promedio (AP). |
-| Umbral de decisión | Se ajusta en el conjunto de validación maximizando F1, y se aplica en prueba. |
-| Referencia | Random Forest de la Entrega Final (SMOTE + `class_weight`, 300 árboles, profundidad 12). |
+| Balanceo | Hiperparámetro más: solo SMOTE, solo `class_weight`, o ambos. SMOTE se aplica dentro de cada fold. |
+| Métrica de selección | AUC-ROC (la de la hipótesis). También se registran precisión promedio (AP) y F1 por fold. |
+| Evaluación final | Validación cruzada de 5 folds por hogar sobre **todos** los datos, con registro por fold; umbral de decisión elegido (máximo F1) en un 15 % de hogares separado del entrenamiento de cada fold. |
+| Intervalos | Bootstrap agrupado por hogar (1.000 réplicas, semilla 42, percentiles 2,5 y 97,5). Las diferencias entre modelos usan las mismas réplicas (pareadas). |
+| Desviación estándar | Entre folds, sin corrección de grados de libertad (igual que `cv_results_` de scikit-learn). |
 
-## 3. La filtración por hogar
+## 3. La filtración por hogar (referencia recalculada con los datos finales)
 
-Cada hogar aporta en promedio 3 filas (una por persona). La variable objetivo, el ingreso del hogar, la tenencia y el tipo y materialidad de la vivienda son idénticos para todos sus integrantes. Si el hogar queda repartido entre entrenamiento y prueba, un árbol muy profundo aprende la combinación exacta de esos valores y la reconoce en prueba.
+Cada hogar aporta en promedio 3 filas. Si el hogar queda repartido entre entrenamiento y prueba, un árbol profundo aprende la combinación exacta de valores del hogar y la reconoce. Con los datos finales y un split por persona (no por hogar):
 
-La primera corrida del tuning, con split por persona, lo dejó en evidencia:
-
-| | Validación cruzada | Prueba |
+| Modelo | Split por persona | Split por hogar |
 |---|---|---|
-| RF elegido sin agrupar, split aleatorio | 0,917 | 0,931 |
-| RF elegido sin agrupar, split temporal | **0,937** | **0,741** |
+| RF de la Entrega Final (SMOTE, profundidad 12), AUC-ROC en prueba | 0,815 | 0,741 |
+| RF que elegía la búsqueda sin agrupar (300 árboles, sin límite de profundidad, hoja 1), AUC-ROC en prueba | 0,888 (CV por persona 0,872 ± 0,005) | n. a. |
+| RF final de esta corrida (profundidad 6, `class_weight`), AUC-ROC en prueba | 0,824 | 0,788 (CV por hogar 0,804 ± 0,006; 2024 sin verlo, 0,803) |
 
-En el split temporal, la validación cruzada (dentro de 2017 y 2022, con hogares repartidos) prometía 0,937, pero en 2024, donde no hay hogares en común, el modelo obtuvo 0,741: peor que la referencia. La búsqueda había elegido árboles sin límite de profundidad y hojas de una observación, que es justamente la configuración que más memoriza.
+El tablero muestra estas tres cifras del modelo final (por persona 0,824, por hogar 0,788 y prediciendo 2024 0,803); la fila del modelo de la Entrega Final es solo una referencia histórica. Un modelo que memoriza hogares parece mucho mejor al repartir personas (0,89), pero el desempeño honesto está en 0,80. La referencia sin agrupar se recalculó en esta fase (`python -m src.corrida_unificada --etapa sin_agrupar`); la búsqueda sin agrupar completa del 21/10 (CV 0,917, 2024: 0,741) es histórica y no se repitió. El modelo de la Entrega Final cayó de 0,797 (Avance 2) a 0,741 por hogar porque SMOTE interpola entre los códigos discretos del quintil de ingreso (con el ingreso nominal, en este mismo split, obtiene 0,762); esa fue una razón más para dejar SMOTE fuera.
 
-Con la evaluación por hogar, la validación cruzada y la prueba coinciden (0,804 en CV frente a 0,814 y 0,799 en prueba), que es lo que se espera de un modelo que generaliza.
+## 4. Resultados de la búsqueda
 
-## 4. Resultados de la búsqueda con evaluación por hogar
+### 4.1 AUC-ROC (CV de entrenamiento y prueba)
 
-*Corrida del 21/10 (ver la nota de la sección 1).*
+| Modelo | CV, split aleatorio | Prueba, split aleatorio | CV, split temporal | Prueba 2024 |
+|---|---|---|---|---|
+| RF Entrega Final (referencia, sin búsqueda) | n. a. | 0,741 | n. a. | 0,758 |
+| RF de la búsqueda (profundidad 6) | 0,808 ± 0,015 | 0,788 | 0,802 ± 0,009 | 0,803 |
+| Regresión Logística optimizada (C = 0,01) | 0,805 ± 0,014 | 0,781 | 0,805 ± 0,007 | 0,794 |
 
-### 4.1 AUC-ROC en prueba
+La búsqueda eligió la misma configuración en ambos esquemas: Random Forest de 400 árboles, profundidad máxima 6, `min_samples_leaf` 5, `min_samples_split` 5, `max_features` 0,5, `class_weight`; Regresión Logística con C = 0,01 y `class_weight`. La desviación de la CV de la búsqueda (0,015) es mayor que la de la evaluación final (0,006) en parte porque allí cada fold tiene unas 17.000 personas y aquí unas 24.000.
 
-| Modelo | Split aleatorio por hogar | Split temporal (prueba 2024) |
-|---|---|---|
-| RF Entrega Final (referencia) | 0,797 | 0,779 |
-| RF de la búsqueda (profundidad 6) | **0,814** | **0,799** |
-| Regresión Logística optimizada | 0,811 | 0,798 |
+### 4.2 Balanceo (mejor AUC-ROC en CV por estrategia)
 
-Antes de la corrección, la referencia obtenía 0,831 en el split aleatorio: la filtración sumaba unos 3 puntos de AUC.
+| Estrategia | RF, aleatorio | RL, aleatorio | RF, temporal | RL, temporal |
+|---|---|---|---|---|
+| Solo SMOTE | 0,776 | 0,758 | 0,770 | 0,755 |
+| **Solo `class_weight`** | **0,808** | **0,805** | **0,802** | **0,805** |
+| SMOTE + `class_weight` | 0,776 | 0,758 | 0,771 | 0,755 |
 
-### 4.2 Hiperparámetros elegidos
-
-| Modelo | Balanceo | Hiperparámetros | AUC-ROC en CV |
-|---|---|---|---|
-| Random Forest | `class_weight` | 400 árboles, profundidad máxima 6, `min_samples_leaf` 5, `min_samples_split` 5, `max_features` 0,5 | 0,804 ± 0,012 (aleatorio) · 0,804 ± 0,009 (temporal) |
-| Regresión Logística | `class_weight` | C = 0,01 | 0,804 ± 0,009 (aleatorio) · 0,803 ± 0,004 (temporal) |
-
-La búsqueda eligió la misma configuración en ambos esquemas, lo que indica que la selección es estable. El Random Forest supera a la Regresión Logística por muy poco (0,003 a 0,012 de AUC); la diferencia no es concluyente.
-
-### 4.3 Balanceo (C4)
-
-Mejor AUC-ROC en validación cruzada por estrategia (split aleatorio por hogar):
-
-| Estrategia | Random Forest | Regresión Logística |
-|---|---|---|
-| Solo SMOTE | 0,786 | 0,796 |
-| **Solo `class_weight`** | **0,804** | **0,804** |
-| SMOTE + `class_weight` | 0,788 | 0,796 |
-
-`class_weight` gana en ambos modelos y en ambos esquemas. SMOTE + `class_weight` no mejora sobre SMOTE solo: después de balancear al 50/50, `class_weight` ya no tiene efecto, como observó la revisión del TT1.
-
-### 4.4 Umbral de decisión (C5)
-
-Métricas en prueba del Random Forest de la búsqueda (profundidad 6):
+### 4.3 Umbral de decisión (RF de la búsqueda, prueba)
 
 | Esquema | Umbral | F1 | Precisión | Recall |
 |---|---|---|---|---|
-| Aleatorio | 0,50 | 0,308 | 0,194 | 0,749 |
-| Aleatorio | 0,70 (validación) | 0,338 | 0,278 | 0,431 |
-| Temporal | 0,50 | 0,280 | 0,175 | 0,699 |
-| Temporal | 0,62 (validación) | 0,292 | 0,206 | 0,501 |
+| Aleatorio | 0,50 | 0,308 | 0,195 | 0,732 |
+| Aleatorio | 0,66 (validación) | 0,339 | 0,257 | 0,497 |
+| Temporal | 0,50 | 0,276 | 0,170 | 0,743 |
+| Temporal | 0,68 (validación) | 0,308 | 0,233 | 0,453 |
 
-Ajustar el umbral en validación mejora F1 y precisión a costa de recall. Cuál umbral usar es una decisión de política: con 0,5 se detectan tres de cada cuatro hogares hacinados, pero con muchos falsos positivos; con el umbral ajustado se detecta la mitad con más precisión. Para el dashboard no aplica, porque muestra probabilidades calibradas, no clasificaciones.
+Ajustar el umbral en validación sube F1 y precisión a costa de recall. Es una decisión de política: el tablero muestra probabilidades calibradas, no clasificaciones.
 
-## 5. Configuración final del Random Forest
+## 5. Selección de la configuración final (sin circularidad)
 
-*Recalculado el 22/10 con los datos corregidos (sección 9).*
+**Observación del profesor.** En el Avance 2 se eligió la configuración con el error comunal medido en los mismos años (2017, 2022 y 2024) con que luego se mostraban los resultados: la elección era circular.
 
-La búsqueda maximiza el AUC-ROC por persona, pero el dashboard muestra el riesgo **agregado por comuna**. Al usar la configuración elegida (profundidad 6) en la agregación comunal, el AUC es algo mayor pero las comunas quedan peor representadas. Se compararon cinco configuraciones con predicciones fuera de muestra agrupadas por hogar:
+**Regla, fijada antes de mirar 2024** (`src.corrida_unificada.elegir_configuracion`): (1) se descartan las configuraciones cuyo AUC-ROC global fuera de muestra queda más de una desviación estándar entre folds bajo la mejor; (2) entre las restantes gana la de menor error medio comunal promedio de **2017 y 2022**, con desempate por correlación; (3) **2024 solo verifica**. La Regresión Logística se evalúa igual, como referencia.
 
-| Configuración | AUC-ROC (personas) | Correlación entre comunas 2017 / 2022 / 2024 | Error medio comunal, pts (2017 / 2022 / 2024) |
-|---|---|---|---|
-| Elegida por el tuning (profundidad 6) | 0,806 | 0,76 / 0,83 / 0,75 | 2,2 / 2,1 / 2,1 |
-| **Profundidad 12, hoja mínima 5 (final)** | **0,800** | **0,85 / 0,85 / 0,83** | **1,8 / 2,0 / 1,8** |
-| Profundidad 12, hoja mínima 1 | 0,793 | 0,86 / 0,82 / 0,83 | 1,9 / 2,1 / 1,8 |
-| Entrega Final (SMOTE, profundidad 12) | 0,785 | 0,88 / 0,81 / 0,82 | 1,9 / 2,1 / 1,8 |
-| Regresión Logística (C = 0,01) | 0,805 | 0,84 / 0,82 / 0,78 | 2,1 / 2,0 / 1,9 |
+Predicciones fuera de muestra (5 folds por hogar, todos los datos); correlación y error medio comunal (puntos porcentuales, ponderado por personas) del riesgo calibrado:
 
-*Error medio comunal: diferencia absoluta entre riesgo predicho y tasa observada por comuna, ponderada por personas encuestadas.*
+| Configuración | AUC-ROC por fold | AUC global | 2017 corr. / error | 2022 corr. / error | 2024 corr. / error |
+|---|---|---|---|---|---|
+| **Elegida por el tuning (profundidad 6) = final** | 0,804 ± 0,006 | 0,803 | 0,76 / 2,5 | 0,84 / 2,1 | 0,74 / 2,3 |
+| Profundidad 12, hoja mínima 5 (Avance 2) | 0,796 ± 0,007 | 0,796 | 0,84 / 2,2 | 0,85 / 2,0 | 0,82 / 2,0 |
+| Profundidad 12, hoja mínima 1 | 0,794 ± 0,007 | 0,794 | 0,84 / 2,1 | 0,85 / 2,0 | 0,82 / 2,0 |
+| Regresión Logística (C = 0,01), referencia | 0,801 ± 0,008 | 0,801 | 0,84 / 2,4 | 0,81 / 2,1 | 0,77 / 2,0 |
+| Tasa comunal observada fuera de fold (sin modelo) | n. a. | 0,627 | 0,80 / 2,8 | 0,84 / 1,8 | 0,78 / 2,1 |
 
-**Criterio.** La configuración con profundidad 12 y hoja mínima de 5 personas pierde 0,006 de AUC frente a la elegida por el tuning, menos que la variación entre folds de la validación cruzada (± 0,012), y tiene el menor error comunal. Como la tesis tiene una lectura territorial, se adopta como modelo único (`src.models.RF_PARAMS`): 400 árboles, profundidad 12, `min_samples_leaf` 5, `min_samples_split` 5, `max_features` 0,5, `class_weight="balanced"`, sin SMOTE. Con los datos anteriores a la corrección la conclusión era la misma.
+**Decisión.** La tolerancia de AUC es 0,0064 (desviación de la mejor). La profundidad 12 con hoja 5 queda 0,0068 por debajo y se descarta por 0,0004; la diferencia pareada de AUC con la elegida es de -0,0068 (IC 95 % [-0,0105; -0,0032]). Entre las equivalentes queda solo la configuración de la búsqueda, que pasa a ser el modelo final (`src.models.RF_PARAMS`: 400 árboles, profundidad 6, `min_samples_leaf` 5, `min_samples_split` 5, `max_features` 0,5, `class_weight="balanced"`, sin SMOTE).
 
-**Desempeño en prueba de la configuración final:**
+**Qué cambia y qué no.** Cambia el modelo final respecto del Avance 2 (profundidad 12 → 6), y con él el riesgo comunal del tablero: correlación entre comunas de 0,76 / 0,84 / 0,74 (antes 0,85 / 0,85 / 0,83) y error medio de 2,5 / 2,1 / 2,3 puntos (antes 1,8 / 2,0 / 1,8). **La verificación en 2024 no coincide con la decisión**: la profundidad 12 sigue ajustando mejor las comunas en 2024 (error 2,0 frente a 2,3). Es una diferencia real entre el objetivo individual (AUC) y el territorial, y la decisión es sensible al ancho de la banda: con una tolerancia de dos desviaciones, ganaría la profundidad 12. La regla se mantuvo tal como se fijó para no ajustarla a la conveniencia del resultado. Si la comisión prefiere la lectura territorial, basta cambiar `max_depth` a 12 en `RF_PARAMS` y regenerar (`python main.py --sin-limpieza`).
 
-| Esquema | AUC-ROC | F1 (umbral 0,5) | Precisión | Recall |
+## 6. Desempeño del modelo final
+
+Validación cruzada de 5 folds por hogar sobre todos los datos (24.000 personas por fold). Umbral de validación: elegido en un 15 % de hogares separado del entrenamiento de cada fold.
+
+| Modelo | AUC-ROC | IC 95 % | Precisión promedio | F1 (umbral 0,5) | F1 (umbral de validación) | Precisión (umbral val.) | Recall (umbral val.) |
+|---|---|---|---|---|---|---|---|
+| Random Forest | 0,804 ± 0,006 | [0,796; 0,810] | 0,284 ± 0,021 | 0,311 ± 0,013 | 0,337 ± 0,018 | 0,257 ± 0,027 | 0,508 ± 0,075 |
+| Regresión Logística | 0,801 ± 0,008 | [0,793; 0,808] | 0,283 ± 0,019 | 0,314 ± 0,015 | 0,346 ± 0,017 | 0,266 ± 0,022 | 0,503 ± 0,057 |
+
+Diferencia Random Forest menos Regresión Logística (bootstrap pareado por hogar): AUC-ROC 0,0025 (IC 95 % [-0,0019; 0,0069], p = 0,28); precisión promedio -0,0001 (IC [-0,012; 0,011]). La prueba de DeLong da p = 0,054, y es anticonservadora aquí porque trata a las personas de un hogar como independientes. **Los dos modelos son equivalentes**; el detalle por fold está en `reports/corrida_unificada.json`.
+
+**Validación temporal** (entrenar con 2017 y 2022, predecir 2024):
+
+| Modelo | AUC-ROC 2024 | IC 95 % | Precisión promedio | AUC-ROC, 5 submuestras de entrenamiento |
 |---|---|---|---|---|
-| Aleatorio por hogar | 0,785 | 0,328 | 0,225 | 0,605 |
-| Temporal (prueba 2024) | 0,789 | 0,291 | 0,201 | 0,533 |
+| Random Forest | 0,803 | [0,789; 0,817] | 0,253 | 0,802 ± 0,001 |
+| Regresión Logística | 0,794 | [0,778; 0,808] | 0,234 | 0,793 ± 0,001 |
 
-El AUC del split aleatorio (0,785) es menor que el 0,809 que se obtuvo antes de la corrección de la sección 9, pero la validación cruzada sobre todos los datos casi no cambió (0,801 → 0,800). La diferencia viene del split: al excluir 410 personas cambió qué hogares caen en el conjunto de prueba. Los cinco folds de la validación cruzada (unas 24.000 personas cada uno) obtienen entre 0,784 y 0,809 de AUC, y el split de prueba (0,785) quedó en el extremo bajo de ese rango. Por eso la cifra más estable es la de validación cruzada, y es la que se recomienda citar para el desempeño general.
+El desempeño se mantiene al predecir un año no visto (0,803 frente a 0,804 en la validación cruzada). En 2024 el Random Forest supera a la Regresión Logística por 0,009 (IC 95 % [0,001; 0,017]). A nivel comunal, en cambio, el modelo no entrenado con 2024 ajusta peor las comunas que la validación cruzada mezclada: correlación 0,69 y error 2,9 puntos, frente a 0,56 y 3,2 de usar la tasa comunal de 2017 y 2022 como predicción. Los resultados comunales del tablero son fuera de muestra por hogar pero mezclan los tres años en el entrenamiento.
 
-Si la comisión prefiere el desempeño individual a la lectura territorial, basta con cambiar `max_depth` a 6 en `RF_PARAMS`. La selección entre estas cinco configuraciones usa los mismos datos con que se mide el error comunal, por lo que sus cifras pueden ser levemente optimistas.
+## 7. Impacto en el dashboard
 
-## 6. Impacto en el dashboard
-
-`src/agregacion_comunal.py` calcula las predicciones fuera de muestra con folds agrupados por hogar y usa la configuración final.
-
-| Indicador | Antes (Avance 1) | Ahora |
+| Indicador | Avance 2 | Ahora |
 |---|---|---|
-| Personas analizadas | 121.933 | 121.523 |
-| AUC-ROC fuera de muestra | 0,836 | 0,800 |
-| Riesgo predicho RM 2017 / 2022 / 2024 | 9,4% / 8,7% / 8,2% | 9,5% / 8,7% / 8,1% |
-| Correlación entre comunas 2017 / 2022 / 2024 | 0,88 / 0,85 / 0,85 | 0,85 / 0,85 / 0,83 |
-| Mayor riesgo 2024 | Independencia (20,5%), Santiago (18,7%), Estación Central (16,6%), Recoleta (14,5%) | Independencia (17,6%), Estación Central (15,1%), Santiago (15,0%), Recoleta (12,7%) |
+| Personas analizadas | 121.523 | 121.523 |
+| AUC-ROC fuera de muestra (CV, todos los datos) | 0,800 | 0,803 |
+| Riesgo predicho RM 2017 / 2022 / 2024 | 9,5 % / 8,7 % / 8,1 % | 8,7 % / 8,9 % / 8,8 % |
+| Correlación entre comunas 2017 / 2022 / 2024 | 0,85 / 0,85 / 0,83 | 0,76 / 0,84 / 0,74 |
+| Mayor riesgo 2024 | Independencia (17,6 %), Estación Central, Santiago, Recoleta | Independencia (20,0 %), Santiago (16,7 %), Estación Central (16,5 %), Quinta Normal y Recoleta (13,5 %) |
 
-El riesgo predicho por comuna cambió en promedio 1,2 puntos respecto del Avance 1 (máximo 4,2). Las cuatro comunas de mayor riesgo son las mismas; Estación Central y Santiago intercambian el segundo y tercer lugar. La tasa observada casi no cambia (10,8% en 2017, 8,1% en 2022 y 7,2% en 2024).
+La tasa observada no cambia (10,8 %, 8,1 % y 7,2 %). Las cifras del Avance 2 corresponden a la configuración de profundidad 12 y al ingreso nominal.
 
-## 7. Qué actualizar en el Avance 1
+## 8. Qué cambió frente al Avance 2 y por qué
 
-- **Resumen y 2.2:** el AUC-ROC de 0,830 se obtuvo con un split por persona; evaluado por hogar, el mismo modelo obtiene 0,797 y el modelo final 0,800 en validación cruzada sobre todos los datos (0,789 al predecir 2024). La Regresión Logística obtiene 0,805 en validación cruzada.
-- **1.2 (OE3):** pasa a completado: tuning ejecutado y reportado.
-- **2.3 (pendientes heredados):** balanceo redundante resuelto (`class_weight`, sin SMOTE), umbral ajustado en validación, hiperparámetros documentados, validación temporal ejecutada.
-- **Datos:** 121.523 personas de 40.832 hogares y 68 variables (el Avance 1 dice 121.933 registros y 67 variables). Se excluyeron 410 personas sin dato de hacinamiento y se agregó el indicador `esc_no_aplica` (sección 9).
-- **3.5:** AUC fuera de muestra 0,800 y las cifras de la tabla de la sección 6; agregar que los folds se agrupan por hogar y que el modelo ya no usa SMOTE.
-- **Figuras SHAP y de métricas:** se regeneraron en `reports/figures/` con el modelo final; reemplazar las del informe. Se corrigió una etiqueta: `edad` aparecía como "Edad jefe de hogar", pero es la edad de cada persona (lo mismo vale para la escolaridad). Si el informe interpreta esas variables como del jefe de hogar, hay que corregirlo.
-- **Limitaciones:** mencionar la unidad de análisis (persona con variables de hogar) como origen de la filtración y cómo se corrigió; el Censo 2017 se repite igual en 2022 y 2024; y que el nombre "hacinamiento crítico" corresponde en la clasificación oficial a 5 o más personas por dormitorio, mientras la variable modelada es 2,5 o más (carencia de hacinamiento de la pobreza multidimensional).
+| Cambio | Motivo |
+|---|---|
+| Ingreso: `quintil_ingreso` en lugar de `ytotcorh` nominal | Observación del profesor: el ingreso en pesos de 2017 y de 2024 no es comparable por la inflación. Costo: 0,003 a 0,004 de AUC, menos que la desviación entre folds. |
+| Búsqueda repetida con los datos finales | Antes, las secciones 3 y 4 venían de una corrida con la limpieza anterior. Ahora todo sale del mismo código y los mismos datos. |
+| Modelo final: profundidad 6 en lugar de 12 | La regla de selección sin 2024 (sección 5). Cambió el riesgo comunal del tablero. |
+| Random Forest y Regresión Logística equivalentes | Con el modelo final el Random Forest ya no queda bajo la Regresión Logística (antes -0,005; ahora +0,0025), y ninguna diferencia es significativa en la validación cruzada. En 2024 el Random Forest sí supera a la Regresión Logística (+0,009). |
+| Intervalos y diferencias por bootstrap por hogar | Evita tratar a las personas de un hogar como independientes. |
+| Referencia sin agrupar recalculada | La cifra de la filtración usaba datos anteriores. |
+| Factor de expansión: solo sensibilidad | No se usa para entrenar (ver `reports/corrida_unificada.json`, sección `final.ponderado`). |
+| Etiquetas del Censo: `MAT_TECHO` mide los muros y `MAT_PAREDES` el techo | Confirmado con los datos (correlación de 0,89 a 0,96 entre `MAT_TECHO_PROP_k` y la proporción de hogares CASEN con muros `v2 = k`). Los nombres de columna se conservan; las etiquetas visibles se corrigieron. |
 
-## 8. Cómo reproducir
+## 9. Cómo reproducir
 
 ```bash
-python main.py                    # limpieza (conserva id_hogar), modelos, SHAP, exportación del modelo, riesgo comunal y dashboard (~25 min)
-python main.py --sin-limpieza     # lo mismo, reutilizando data/processed (~10 min)
-python -m src.tuning              # búsqueda de hiperparámetros (~70 min en 12 núcleos)
-python -m src.exportar_modelo     # solo la sección "Modelo y explicación" del dashboard (~5 min)
-python -m src.agregacion_comunal  # solo el riesgo comunal (~1 min)
-python -m dashboard.build         # solo el dashboard
+python main.py --sin-limpieza                          # modelos, SHAP, exportación del modelo, riesgo comunal y tablero
+python -m src.tuning                                   # búsqueda de hiperparámetros (~1,5 h en 12 núcleos)
+python -m src.corrida_unificada --etapa todo --cache <carpeta> --salida reports/corrida_unificada.json
+python -m src.exportar_modelo                          # solo la sección "Modelo y explicación" del tablero
+python -m src.agregacion_comunal                       # solo el riesgo comunal
+python -m dashboard.build                              # solo el tablero
 ```
 
-Los CASEN procesados deben incluir la columna `id_hogar`. Si se usan procesados antiguos, el pipeline avisa y la validación no puede agrupar por hogar.
+Los CASEN procesados deben incluir las columnas `id_hogar`, `quintil_ingreso` y `factor_expansion`.
 
-## 9. Corrección posterior de la limpieza (22/10/2026)
+## 10. Limpieza de datos (vigente desde el 22/10/2026)
 
-Al revisar los libros de códigos oficiales se detectaron dos imputaciones en `src/data_cleaning.py` que se corrigieron:
-
-| Problema | Antes | Ahora |
-|---|---|---|
-| **Variable objetivo.** 410 personas de la RM no tienen dato de hacinamiento en CASEN (237 en 2017, 124 en 2022 y 49 en 2024). | Se les imputaba un valor con KNN, usando las demás variables. | Se excluyen: la variable objetivo no se imputa. Quedan 121.523 personas. |
-| **Escolaridad de menores de 15 años.** CASEN la mide solo desde los 15 años, así que falta por diseño en 21.790 personas (17,9%). | Se les imputaba la mediana (12 años), una combinación imposible que el modelo podía usar como señal de edad. | Escolaridad = 0 y un indicador explícito `esc_no_aplica` = 1. A los adultos sin dato se les imputa la mediana de los adultos. |
-
-Otros cambios del mismo día:
-
-- **Esquema de nombres.** `ESQUEMA_ESTANDAR` conserva solo los renombres que sí se aplican (`hh_d_hacina_2015` → `hh_d_hacina`, y `o` → `id_persona` en 2017). Las bases 2022 y 2024 ya traen `v1`, `v2` y `ten_viv`, por lo que las tres entradas de 2022 nunca se ejecutaban y se eliminaron.
-- **Correlación de escolaridad.** En la matriz de correlación del dashboard, la escolaridad se calcula solo con personas de 15 años o más; si no, los ceros de los menores se leerían como "cero años de estudio". El indicador `esc_no_aplica` queda fuera de esa matriz (repetiría la edad) y se mantiene en SHAP, donde su importancia es baja (0,009).
-- **Efecto sobre el desempeño.** El AUC fuera de muestra pasó de 0,801 a 0,800 y la regresión logística de 0,806 a 0,805: las correcciones no alteran los resultados, pero dejan el análisis metodológicamente limpio.
-- **Códigos CASEN entre años.** Según los libros de códigos, los códigos significan lo mismo en 2017, 2022 y 2024, salvo `v1 = 6`, que desde 2022 incluye además "galpón o espacio subdividido". No se recodificaron los datos del modelo, y el dashboard muestra esa categoría separada por período.
+- **Variable objetivo.** 410 personas de la RM no tienen dato de hacinamiento (237 en 2017, 124 en 2022 y 49 en 2024) y se excluyen: la variable objetivo no se imputa.
+- **Escolaridad de menores de 15 años.** CASEN la mide desde los 15 años: escolaridad = 0 y un indicador `esc_no_aplica` = 1 (21.790 personas, 17,9 %). La correlación de escolaridad del tablero se calcula solo con personas de 15 años o más.
+- **Códigos CASEN entre años.** Según los libros de códigos, significan lo mismo en 2017, 2022 y 2024, salvo `v1 = 6`, que desde 2022 incluye además "galpón o espacio subdividido".
+- **Contexto comunal.** 58 variables del Censo 2017, de las cuales 21 son promedios comunales de dormitorios, personas y hogares por vivienda; el aporte del bloque se evalúa en la ablación de `reports/corrida_unificada.json`.

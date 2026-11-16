@@ -10,18 +10,28 @@
  *  - shap: importancia media |SHAP| (el Censo agregado en una barra, con su detalle).
  *  - dependencia: SHAP medio por tramo de las 5 variables más importantes.
  *  - descriptivo: tasa observada de hacinamiento por categoría.
- *  - correlacion: mapa de calor de Spearman con paleta divergente.
+ *  - correlacion: mapa de calor de la asociación (Spearman, y V de Cramér en los pares con una variable nominal).
  *  - variables: diccionario de variables y configuración del modelo.
  *
  * Cada gráfico tiene role="img" con aria-label, tooltip al pasar el cursor y
  * con el teclado (Tab al gráfico, flechas para recorrer), y una tabla
  * equivalente en "Ver datos". Los gráficos se dibujan al ancho real del
  * contenedor y no se dibujan si está oculto (ancho 0); redibujar() los repone.
+ *
+ * Movimiento (solo cuando explica algo, nunca en bucle; ver estilos/mov-modelo.css):
+ *  - la primera vez que se dibuja cada gráfico: trazo de las curvas ROC, barras que
+ *    crecen desde el eje y celdas de la correlación que aparecen; los redibujados por
+ *    tema, tamaño de texto o ancho no repiten la entrada;
+ *  - umbral: las cifras de la matriz y de las métricas se cuentan hasta el valor nuevo
+ *    y el punto de la curva ROC se desplaza; mientras se arrastra el deslizador el punto
+ *    sigue al puntero sin retraso;
+ *  - selector de variable del descriptivo: fundido cruzado corto del gráfico.
  */
 (function (PMHC) {
   'use strict';
 
   const f = PMHC.formato;
+  const M = PMHC.movimiento;
   const MODELOS = ['random_forest', 'regresion_logistica'];
   const CLASE_SERIE = { random_forest: 'serie-1', regresion_logistica: 'serie-2' };
   const LEY_SERIE = { random_forest: 'ley-s1', regresion_logistica: 'ley-s2' };
@@ -29,7 +39,7 @@
   const UMBRAL_HIPOTESIS = 0.75;
   const OBJETIVO = 'hh_d_hacina';
   /** Claves de variables del modelo que corresponden a una fila del descriptivo con otra clave. */
-  const ALIAS_AVISOS = { ingreso: ['ytotcorh'] };
+  const ALIAS_AVISOS = { ingreso: ['ytotcorh', 'quintil_ingreso'] };
   const AVISO_SHAP = /\bSHAP\b/;
   const AVISO_CORRELACION = /Spearman|correlaci[oó]n/i;
   const TEMAS_AVISO = [AVISO_SHAP, AVISO_CORRELACION];
@@ -57,6 +67,174 @@
     return fila ? fila.nombre : (NOMBRE_MODELO[clave] || clave);
   };
 
+  // ---- movimiento ---------------------------------------------------------------
+  const MS_CONTEO = 150;          // cifras al arrastrar o recorrer el deslizador
+  const MS_SALTO = 200;           // cifras y punto de la ROC ante un salto (atajos, modelo, teclas de página)
+  const SALTO_UMBRAL = 0.03;      // cambio de umbral desde el cual un salto de teclado se desplaza en vez de saltar
+  const PASO_BARRA = 25;          // ms de desfase entre barras consecutivas
+  const TOPE_DESFASE = 400;       // ms máximos de desfase acumulado
+  const PASO_FILA_CORR = 30;      // ms de desfase entre filas de la correlación (máximo 300 en total)
+  const TOPE_FILAS_CORR = 300;
+
+  const VENTANA_ENTRADA = 1000;   // ms desde el primer dibujo en que un redibujado retoma la entrada donde iba
+
+  /**
+   * Una por gráfico; se llama cada vez que el gráfico se dibuja y devuelve los ms de entrada ya
+   * transcurridos: 0 la primera vez; si se redibuja a mitad de la entrada (un cambio de ancho justo
+   * al abrir la pestaña o un <details>, por ejemplo), el tiempo desde el primer dibujo, para que la
+   * entrada siga donde iba en vez de perderse; y null después, de modo que los redibujados por tema,
+   * tamaño de texto o ancho no la repiten.
+   */
+  function ventanaEntrada() {
+    let inicio = null;
+    return () => {
+      const ahora = performance.now();
+      if (inicio === null) { inicio = ahora; return 0; }
+      return ahora - inicio < VENTANA_ENTRADA ? ahora - inicio : null;
+    };
+  }
+
+  /** Quita una propiedad inline de los nodos y el atributo style si queda vacío. */
+  function quitarEstilo(nodos, propiedad) {
+    nodos.forEach(n => {
+      n.style.removeProperty(propiedad);
+      if (!n.getAttribute('style')) n.removeAttribute('style');
+    });
+  }
+
+  /**
+   * Espera a que terminen (o se cancelen) las animaciones CSS de un elemento y de sus
+   * descendientes. Si el navegador no las informa (sin getAnimations o sin la opción subtree),
+   * usa un plazo fijo.
+   */
+  function alTerminarAnimaciones(nodo, fin, plazo = 1500) {
+    const animaciones = typeof nodo.getAnimations === 'function' ? nodo.getAnimations({ subtree: true }) : [];
+    if (!animaciones.length) { setTimeout(fin, plazo); return; }
+    Promise.allSettled(animaciones.map(a => a.finished)).then(fin);
+  }
+
+  /**
+   * Entrada de un gráfico recién montado: pone la clase que activa los @keyframes de
+   * mov-modelo.css y la quita al terminar, de modo que el DOM final es el mismo que sin
+   * animación. Con movimiento reducido no hace nada (se ve el estado final de inmediato).
+   * `preparar` fija los desfases por elemento y `limpiar` los retira al terminar. `transcurrido`
+   * (ms) adelanta las animaciones: así un redibujado a mitad de la entrada la retoma donde iba.
+   */
+  function entrar(svg, clase, { preparar, limpiar } = {}, transcurrido = 0) {
+    if (!svg || M.reducido()) return;
+    if (preparar) preparar(svg);
+    svg.classList.add(clase);
+    if (transcurrido > 0 && typeof svg.getAnimations === 'function') {
+      svg.getAnimations({ subtree: true }).forEach(a => { a.currentTime = transcurrido; });
+    }
+    alTerminarAnimaciones(svg, () => {
+      svg.classList.remove(clase);
+      if (!svg.classList.length) svg.removeAttribute('class');
+      if (limpiar) limpiar(svg);
+    });
+  }
+
+  /** Barras (SHAP, dependencia, descriptivo): desfase de 25 ms por barra, con tope; el valor sigue a su barra. */
+  const ENTRADA_BARRAS = {
+    preparar(svg) {
+      svg.querySelectorAll('.barra').forEach((barra, i) => {
+        const demora = `${Math.min(i * PASO_BARRA, TOPE_DESFASE)}ms`;
+        barra.style.setProperty('--demora', demora);
+        const valor = barra.nextElementSibling;
+        if (valor && valor.classList.contains('valor')) valor.style.setProperty('--demora', demora);
+      });
+    },
+    limpiar(svg) { quitarEstilo(svg.querySelectorAll('.barra, .valor'), '--demora'); },
+  };
+
+  /** Curvas ROC: pathLength=1 normaliza el largo para trazarlas con stroke-dashoffset. */
+  const ENTRADA_ROC = {
+    preparar(svg) { svg.querySelectorAll('.linea').forEach(p => p.setAttribute('pathLength', '1')); },
+    limpiar(svg) { svg.querySelectorAll('.linea').forEach(p => p.removeAttribute('pathLength')); },
+  };
+
+  /** Correlación: las celdas (y su cifra) aparecen fila a fila, con un desfase total de 300 ms como máximo. */
+  const entradaCeldas = n => ({
+    preparar(svg) {
+      const paso = n > 1 ? Math.min(PASO_FILA_CORR, TOPE_FILAS_CORR / (n - 1)) : 0;
+      svg.querySelectorAll('.celda').forEach((celda, k) => {
+        const demora = `${Math.floor(k / n) * paso}ms`;
+        celda.style.setProperty('--demora', demora);
+        const texto = celda.nextElementSibling;
+        if (texto && texto.classList.contains('texto-celda')) texto.style.setProperty('--demora', demora);
+      });
+    },
+    limpiar(svg) { quitarEstilo(svg.querySelectorAll('.celda, .texto-celda'), '--demora'); },
+  });
+
+  /**
+   * Redibuja el SVG de `cont` con un fundido cruzado corto: una copia estática del dibujo
+   * anterior se desvanece (encima, sin foco ni lectura) mientras el nuevo aparece. Si llega
+   * otro cambio a mitad del fundido, la copia parte de la opacidad que tenía el dibujo.
+   * `cont` necesita la clase fundir-contenedor (position: relative).
+   */
+  function conFundido(cont, redibujar, activo) {
+    const viejo = activo && !M.reducido() ? cont.querySelector(':scope > svg') : null;
+    let saliente = null;
+    if (viejo) {
+      saliente = viejo.cloneNode(true);
+      ['tabindex', 'role', 'aria-label', 'class'].forEach(a => saliente.removeAttribute(a));   // sin clases de entrada ni de fundido heredadas
+      saliente.setAttribute('aria-hidden', 'true');
+      saliente.style.setProperty('--op-inicio', getComputedStyle(viejo).opacity);
+    }
+    redibujar();
+    const nuevo = cont.querySelector(':scope > svg');
+    if (!saliente || !nuevo) return;
+    saliente.classList.add('fundido-sale');
+    nuevo.classList.add('fundido-entra');
+    cont.appendChild(saliente);
+    const fin = () => {
+      saliente.remove();
+      nuevo.classList.remove('fundido-entra');
+      if (!nuevo.classList.length) nuevo.removeAttribute('class');
+    };
+    if (typeof saliente.getAnimations !== 'function') { setTimeout(fin, 400); return; }
+    Promise.allSettled([...saliente.getAnimations(), ...nuevo.getAnimations()].map(a => a.finished)).then(fin);
+  }
+
+  /**
+   * Cifra que se cuenta de un valor a otro (PMHC.movimiento.contar, con el elemento como
+   * clave: un cambio nuevo cancela el anterior). Sin `ms` cambia de inmediato; el último
+   * cuadro muestra exactamente formatear(hasta).
+   *
+   * Si llega otro cambio a mitad de camino (el deslizador manda uno por cuadro), el conteo
+   * nuevo parte del valor que el anterior llevaría ya según el reloj, no del último que se
+   * alcanzó a pintar: el primer cuadro de un conteo es p = 0, y si cada cambio cancelara
+   * al anterior antes de pintarlo, la cifra se quedaría quieta durante todo el arrastre.
+   */
+  function cifra(el, formatear, inicial = null) {
+    const salida = (M.CURVAS && M.CURVAS.salida) || (t => 1 - Math.pow(1 - t, 3));
+    let mostrado = inicial;   // último valor puesto en el texto
+    let curso = null;         // conteo en marcha: { t0, desde, hasta, ms }
+    const valorAhora = ahora => {
+      if (!curso) return mostrado;
+      const p = (ahora - curso.t0) / curso.ms;
+      return p >= 1 ? curso.hasta : M.mezclar(curso.desde, curso.hasta, salida(p));
+    };
+    return {
+      poner(hasta, ms = 0) {
+        const ahora = performance.now();
+        const desde = valorAhora(ahora);
+        if (ms > 0 && desde != null && hasta != null && desde !== hasta && !M.reducido()) {
+          curso = { t0: ahora, desde, hasta, ms };
+          M.contar(el, desde, hasta, v => {
+            mostrado = Math.abs(v - hasta) < 1e-9 ? hasta : v;
+            return formatear(mostrado);
+          }, ms);
+        } else {
+          curso = null;
+          mostrado = hasta;
+          M.animar({ clave: el, ms: 0, alCuadro: () => { el.textContent = formatear(hasta); } });   // cancela un conteo en curso
+        }
+      },
+    };
+  }
+
   /** Tabla equivalente dentro de <details>. columnas: [{titulo, num}]; filas: arrays de textos. */
   function verDatos(caption, columnas, filas, resumen = 'Ver datos') {
     const tabla = h('table', { class: 'tabla' },
@@ -80,12 +258,15 @@
       secundarias.map(l => `<div class="tt-sec">${l}</div>`).join('');
   }
 
-  function tiles(items, clase = '') {
+  /** `refs` (opcional) recibe, por cada tarjeta, {valor, contexto}: los elementos que luego se actualizan. */
+  function tiles(items, clase = '', refs = null) {
     return h('div', { class: `modelo-tiles ${clase}` },
-      h('div', { class: 'modelo-tiles-grilla' }, items.map(([etq, val, ctx]) => h('div', { class: 'modelo-tile' },
-        h('p', { class: 'modelo-tile-etiqueta', texto: etq }),
-        h('p', { class: 'modelo-tile-valor', texto: val }),
-        ctx ? h('p', { class: 'modelo-tile-contexto', texto: ctx }) : null))));
+      h('div', { class: 'modelo-tiles-grilla' }, items.map(([etq, val, ctx], i) => {
+        const valor = h('p', { class: 'modelo-tile-valor', texto: val });
+        const contexto = ctx ? h('p', { class: 'modelo-tile-contexto', texto: ctx }) : null;
+        if (refs) refs[i] = { valor, contexto };
+        return h('div', { class: 'modelo-tile' }, h('p', { class: 'modelo-tile-etiqueta', texto: etq }), valor, contexto);
+      })));
   }
 
   /**
@@ -214,6 +395,7 @@
       umbral: datos && datos.umbral_validacion ? Math.round((datos.umbral_validacion.random_forest || 0.5) * 100) / 100 : 0.5,
     };
     let graficoRoc = null;
+    let marcadorRoc = null;   // punto del umbral de la curva ROC dibujada ahora: { mover(estado, ms) }
 
     // ---- resumen ---------------------------------------------------------------
     function renderResumen() {
@@ -304,7 +486,7 @@
 
       host.appendChild(verDatos('Métricas en el conjunto de prueba por modelo y esquema',
         [{ titulo: 'Modelo y esquema' }, { titulo: 'AUC-ROC', num: true }, { titulo: 'Precisión media', num: true },
-          { titulo: 'F1', num: true }, { titulo: 'Precisión', num: true }, { titulo: 'Recall', num: true }],
+          { titulo: 'F1', num: true }, { titulo: 'Precisión', num: true }, { titulo: 'Sensibilidad', num: true }],
         esquemas.flatMap(esq => modelosPresentes.map(mo => buscar(mo, esq)).filter(Boolean).map(d => [
           `${d.nombre || nombreModelo(datos, d.modelo)} · ${d.etiqueta_esquema || d.esquema}`,
           auc(d.auc_roc), f.decimal(d.average_precision, 3), f.decimal(d.f1, 3), f.decimal(d.precision, 3), f.decimal(d.recall, 3)]))));
@@ -406,7 +588,12 @@
       const cont = lienzo();
       host.appendChild(cont);
 
+      const primeraVez = ventanaEntrada();
+      const etiquetaRoc = (fila, st) => `Curvas ROC en el conjunto de prueba. ${series.map(mo => `${nombreModelo(datos, mo)}: AUC-ROC ${auc(roc[mo].auc)}`).join('; ')}.` +
+        (fila ? ` Con umbral ${f.decimal(st.umbral, 2)} (${nombreModelo(datos, st.modelo)}): tasa de falsos positivos ${f.porcentaje(fila.tfp)}, sensibilidad ${f.porcentaje(fila.recall)}.` : '');
+
       graficoRoc = registrar(G.crearGrafico(cont, (st, ancho, r) => {
+        const entra = primeraVez();
         const m = { izq: 3 * r, der: 1 * r, arr: 1.75 * r, aba: 2.75 * r };
         const w = ancho - m.izq - m.der;
         const hp = Math.round(limitar(w * 0.78, 13 * r, 24 * r));
@@ -414,9 +601,7 @@
         const x = v => m.izq + v * w;
         const y = v => m.arr + hp - v * hp;
         const fila = metricas(filaUmbral(st.modelo, st.umbral));
-        const svg = el('svg', { width: ancho, height: alto, role: 'img',
-          'aria-label': `Curvas ROC en el conjunto de prueba. ${series.map(mo => `${nombreModelo(datos, mo)}: AUC-ROC ${auc(roc[mo].auc)}`).join('; ')}.` +
-            (fila ? ` Con umbral ${f.decimal(st.umbral, 2)} (${nombreModelo(datos, st.modelo)}): tasa de falsos positivos ${f.porcentaje(fila.tfp)}, recall ${f.porcentaje(fila.recall)}.` : '') });
+        const svg = el('svg', { width: ancho, height: alto, role: 'img', 'aria-label': etiquetaRoc(fila, st) });
 
         [0, 0.2, 0.4, 0.6, 0.8, 1].forEach(v => {
           svg.appendChild(el('line', { x1: m.izq, x2: m.izq + w, y1: y(v), y2: y(v), class: v === 0 ? 'base' : 'rejilla' }));
@@ -429,22 +614,46 @@
         }
         svg.appendChild(el('line', { x1: x(0), y1: y(0), x2: x(1), y2: y(1), class: 'referencia' }));
         svg.appendChild(el('text', { x: m.izq + w, y: alto - 0.2 * r, 'text-anchor': 'end', class: 'eje-texto' }, 'Tasa de falsos positivos →'));
-        svg.appendChild(el('text', { x: m.izq - 0.5 * r - 1.5 * r, y: m.arr - 0.75 * r, class: 'eje-texto' }, '↑ Recall (verdaderos positivos)'));
+        svg.appendChild(el('text', { x: m.izq - 0.5 * r - 1.5 * r, y: m.arr - 0.75 * r, class: 'eje-texto' }, '↑ Sensibilidad (verdaderos positivos)'));
 
         series.forEach(mo => {
           const c = roc[mo];
           svg.appendChild(el('path', { d: c.fpr.map((v, i) => `${i ? 'L' : 'M'}${x(v).toFixed(1)},${y(c.tpr[i]).toFixed(1)}`).join(' '), class: `linea ${CLASE_SERIE[mo]}` }));
         });
 
-        // punto del umbral elegido
-        if (fila && fila.tfp != null && fila.recall != null) {
-          const px = x(fila.tfp), py = y(fila.recall);
-          svg.appendChild(el('circle', { cx: px, cy: py, r: 9, class: 'marcador-anillo' }));
-          svg.appendChild(el('circle', { cx: px, cy: py, r: 5, class: `punto ${CLASE_SERIE[st.modelo]}` }));
-          const izquierda = px > m.izq + w * 0.6;
-          svg.appendChild(el('text', { x: px + (izquierda ? -1 : 1) * 1.1 * r, y: py + 1.1 * r, dy: '0.32em', 'text-anchor': izquierda ? 'end' : 'start', class: 'rotulo' },
-            `Umbral ${f.decimal(st.umbral, 2)}`));
-        }
+        // Punto del umbral elegido: un grupo con su rótulo que se coloca con transform. Al mover el
+        // deslizador o cambiar de modelo solo se desplaza (no se redibuja la curva): ver marcadorRoc.
+        const anillo = el('circle', { cx: 0, cy: 0, r: 9, class: 'marcador-anillo' });
+        const punto = el('circle', { cx: 0, cy: 0, r: 5, class: `punto ${CLASE_SERIE[st.modelo]}` });
+        const rotulo = el('text', { y: 1.1 * r, dy: '0.32em', class: 'rotulo' });
+        const marcador = el('g', { class: 'marcador-umbral' });
+        marcador.append(anillo, punto, rotulo);
+        svg.appendChild(marcador);
+        let posicion = null;   // dónde se ve ahora, para partir de ahí si llega otro cambio a mitad de camino
+        const colocar = (px, py) => { posicion = { x: px, y: py }; marcador.style.transform = `translate(${px}px, ${py}px)`; };
+        marcadorRoc = {
+          /** Lleva el punto al umbral y modelo de `est`; con ms > 0 se desplaza, con 0 va directo al valor. */
+          mover(est, ms = 0) {
+            const fl = metricas(filaUmbral(est.modelo, est.umbral));
+            svg.setAttribute('aria-label', etiquetaRoc(fl, est));
+            if (!fl || fl.tfp == null || fl.recall == null) { marcador.setAttribute('visibility', 'hidden'); return; }
+            marcador.removeAttribute('visibility');
+            punto.setAttribute('class', `punto ${CLASE_SERIE[est.modelo]}`);
+            const px = x(fl.tfp), py = y(fl.recall);
+            const izquierda = px > m.izq + w * 0.6;
+            rotulo.setAttribute('x', (izquierda ? -1 : 1) * 1.1 * r);
+            rotulo.setAttribute('text-anchor', izquierda ? 'end' : 'start');
+            rotulo.textContent = `Umbral ${f.decimal(est.umbral, 2)}`;
+            const desde = posicion;
+            if (ms > 0 && desde) {
+              M.animar({ clave: marcador, ms, curva: 'salida',
+                alCuadro: p => (p === 1 ? colocar(px, py) : colocar(M.mezclar(desde.x, px, p), M.mezclar(desde.y, py, p))) });
+            } else {
+              M.animar({ clave: marcador, ms: 0, alCuadro: () => colocar(px, py) });   // cancela un desplazamiento en curso
+            }
+          },
+        };
+        marcadorRoc.mover(st, 0);
 
         // cruz que sigue al cursor: una lectura por serie
         const cruz = el('line', { y1: m.arr, y2: m.arr + hp, class: 'cruz', visibility: 'hidden' });
@@ -465,7 +674,7 @@
         };
         const esconder = () => { cruz.setAttribute('visibility', 'hidden'); puntos.forEach(p => p.setAttribute('visibility', 'hidden')); };
         const html = v => tooltipHtml(`Falsos positivos: ${f.porcentaje(v, 0)}`,
-          series.map(mo => `${esc(nombreModelo(datos, mo))}: recall <strong>${f.porcentaje(interpolar(roc[mo].fpr, roc[mo].tpr, v))}</strong>`),
+          series.map(mo => `${esc(nombreModelo(datos, mo))}: sensibilidad <strong>${f.porcentaje(interpolar(roc[mo].fpr, roc[mo].tpr, v))}</strong>`),
           ['Tasa de falsos positivos: personas sin hacinamiento marcadas en riesgo']);
 
         const capa = el('rect', { x: m.izq, y: m.arr, width: w, height: hp, class: 'hit' });
@@ -484,6 +693,7 @@
           html: html(v), alActivar: si => (si ? ubicar(v) : esconder()),
         })), tooltip);
         montar(cont, svg);
+        if (entra !== null) entrar(svg, 'entra-roc', ENTRADA_ROC, entra);
       }), estadoUmbral);
 
       const filasTabla = [];
@@ -494,9 +704,9 @@
           return mt ? [f.porcentaje(mt.tfp), f.porcentaje(mt.recall)] : ['Sin dato', 'Sin dato'];
         })]);
       }
-      host.appendChild(verDatos(`Tasa de falsos positivos y recall según el umbral. ${series.map(mo => `${nombreModelo(datos, mo)}: AUC-ROC ${auc(roc[mo].auc)}`).join('; ')}.`,
+      host.appendChild(verDatos(`Tasa de falsos positivos y sensibilidad según el umbral. ${series.map(mo => `${nombreModelo(datos, mo)}: AUC-ROC ${auc(roc[mo].auc)}`).join('; ')}.`,
         [{ titulo: 'Umbral', num: true }, ...series.flatMap(mo => [
-          { titulo: `${nombreModelo(datos, mo)} · falsos positivos`, num: true }, { titulo: `${nombreModelo(datos, mo)} · recall`, num: true }])],
+          { titulo: `${nombreModelo(datos, mo)} · falsos positivos`, num: true }, { titulo: `${nombreModelo(datos, mo)} · sensibilidad`, num: true }])],
         filasTabla));
     }
 
@@ -531,12 +741,71 @@
       const lectura = h('p', { class: 'lectura', role: 'status', 'aria-live': 'polite' });
       host.append(zonaMatriz, zonaMetricas, lectura);
 
-      const celda = (nombre, valor, total, acierto) => h('td', { class: acierto ? 'acierto' : null },
-        h('span', { class: 'mc-nombre', texto: nombre }),
-        h('span', { class: 'mc-valor', texto: f.entero(valor) }),
-        h('span', { class: 'mc-pct', texto: `${f.porcentaje(valor / total)} del total` }));
+      let vista = null;   // matriz y métricas ya construidas, con sus cifras animables
+      const fmtEntero = v => f.entero(Math.round(v));
+      const fmtPct = p => `${f.porcentaje(p)} del total`;
+      const fmtDec = v => (v == null ? 'Sin dato' : f.decimal(v, 2));
+      const textoCaption = (modelo, umbral, mt) => `Matriz de confusión de ${nombreModelo(datos, modelo)} en el conjunto de prueba con umbral ${f.decimal(umbral, 2)} (${f.entero(mt.total)} personas)`;
+      const textoMarcados = mt => `${f.entero(mt.marcados)} de ${f.entero(mt.total)} personas`;
 
-      function actualizar() {
+      /** Construye la matriz y las métricas una sola vez; después solo cambian sus cifras (ver refrescar). */
+      function construir(mt, modelo, umbral) {
+        const celdas = {};
+        const celda = (clave, nombre, acierto) => {
+          const valor = h('span', { class: 'mc-valor', texto: fmtEntero(mt[clave]) });
+          const pct = h('span', { class: 'mc-pct', texto: fmtPct(mt[clave] / mt.total) });
+          celdas[clave] = { valor: cifra(valor, fmtEntero, mt[clave]), pct: cifra(pct, fmtPct, mt[clave] / mt.total) };
+          return h('td', { class: acierto ? 'acierto' : null }, h('span', { class: 'mc-nombre', texto: nombre }), valor, pct);
+        };
+        const caption = h('caption', { class: 'sr-only', texto: textoCaption(modelo, umbral, mt) });
+        zonaMatriz.replaceChildren(h('table', { class: 'tabla matriz' },
+          caption,
+          h('thead', {}, h('tr', {},
+            h('th', { scope: 'col', class: 'col-fila' }, h('span', { class: 'sr-only', texto: 'Situación real' })),
+            h('th', { scope: 'col', texto: 'Marcado en riesgo' }),
+            h('th', { scope: 'col', texto: 'No marcado' }))),
+          h('tbody', {},
+            h('tr', {}, h('th', { scope: 'row', texto: 'Con hacinamiento' }),
+              celda('vp', 'Verdaderos positivos', true), celda('fn', 'Falsos negativos', false)),
+            h('tr', {}, h('th', { scope: 'row', texto: 'Sin hacinamiento' }),
+              celda('fp', 'Falsos positivos', false), celda('vn', 'Verdaderos negativos', true)))));
+
+        const refs = [];
+        zonaMetricas.replaceChildren(tiles([
+          ['Precisión', fmtDec(mt.precision), 'De los marcados, cuántos tienen hacinamiento'],
+          ['Sensibilidad', fmtDec(mt.recall), 'De los con hacinamiento, cuántos se marcan'],
+          ['F1', fmtDec(mt.f1), 'Equilibrio entre precisión y sensibilidad'],
+          ['Marcados en riesgo', f.porcentaje(mt.marcados / mt.total), textoMarcados(mt)],
+        ], 'metricas', refs));
+        return {
+          caption, celdas,
+          precision: cifra(refs[0].valor, fmtDec, mt.precision),
+          recall: cifra(refs[1].valor, fmtDec, mt.recall),
+          f1: cifra(refs[2].valor, fmtDec, mt.f1),
+          marcados: cifra(refs[3].valor, p => f.porcentaje(p), mt.marcados / mt.total),
+          contextoMarcados: refs[3].contexto,
+        };
+      }
+
+      /** Lleva las cifras al umbral y modelo nuevos: se cuentan en `ms` (0 = de inmediato). */
+      function refrescar(mt, modelo, umbral, ms) {
+        vista.caption.textContent = textoCaption(modelo, umbral, mt);
+        ['vp', 'fn', 'fp', 'vn'].forEach(k => {
+          vista.celdas[k].valor.poner(mt[k], ms);
+          vista.celdas[k].pct.poner(mt[k] / mt.total, ms);
+        });
+        vista.precision.poner(mt.precision, ms);
+        vista.recall.poner(mt.recall, ms);
+        vista.f1.poner(mt.f1, ms);
+        vista.marcados.poner(mt.marcados / mt.total, ms);
+        vista.contextoMarcados.textContent = textoMarcados(mt);   // frase con cifras: cambia de inmediato
+      }
+
+      /**
+       * `cifras`: ms del conteo de la matriz y las métricas; `marcador`: ms del desplazamiento del punto
+       * de la curva ROC. Con 0 cambian de inmediato (carga inicial y arrastre del deslizador).
+       */
+      function actualizar({ cifras = 0, marcador = 0 } = {}) {
         const { modelo, umbral } = estadoUmbral;
         rango.value = String(umbral);
         salida.textContent = f.decimal(umbral, 2);
@@ -547,26 +816,11 @@
         btnVal.disabled = uv == null;
 
         const mt = metricas(filaUmbral(modelo, umbral));
-        if (!mt) { zonaMatriz.replaceChildren(); zonaMetricas.replaceChildren(); lectura.textContent = ''; return; }
-        zonaMatriz.replaceChildren(h('table', { class: 'tabla matriz' },
-          h('caption', { class: 'sr-only', texto: `Matriz de confusión de ${nombreModelo(datos, modelo)} en el conjunto de prueba con umbral ${f.decimal(umbral, 2)} (${f.entero(mt.total)} personas)` }),
-          h('thead', {}, h('tr', {},
-            h('th', { scope: 'col', class: 'col-fila' }, h('span', { class: 'sr-only', texto: 'Situación real' })),
-            h('th', { scope: 'col', texto: 'Marcado en riesgo' }),
-            h('th', { scope: 'col', texto: 'No marcado' }))),
-          h('tbody', {},
-            h('tr', {}, h('th', { scope: 'row', texto: 'Con hacinamiento' }),
-              celda('Verdaderos positivos', mt.vp, mt.total, true), celda('Falsos negativos', mt.fn, mt.total, false)),
-            h('tr', {}, h('th', { scope: 'row', texto: 'Sin hacinamiento' }),
-              celda('Falsos positivos', mt.fp, mt.total, false), celda('Verdaderos negativos', mt.vn, mt.total, true)))));
+        if (!mt) { vista = null; zonaMatriz.replaceChildren(); zonaMetricas.replaceChildren(); lectura.textContent = ''; return; }
+        if (vista) refrescar(mt, modelo, umbral, cifras);
+        else vista = construir(mt, modelo, umbral);
 
-        zonaMetricas.replaceChildren(tiles([
-          ['Precisión', mt.precision == null ? 'Sin dato' : f.decimal(mt.precision, 2), 'De los marcados, cuántos tienen hacinamiento'],
-          ['Recall', mt.recall == null ? 'Sin dato' : f.decimal(mt.recall, 2), 'De los con hacinamiento, cuántos se marcan'],
-          ['F1', mt.f1 == null ? 'Sin dato' : f.decimal(mt.f1, 2), 'Equilibrio entre precisión y recall'],
-          ['Marcados en riesgo', f.porcentaje(mt.marcados / mt.total), `${f.entero(mt.marcados)} de ${f.entero(mt.total)} personas`],
-        ], 'metricas'));
-
+        // La frase de lectura (región con aria-live) cambia de inmediato: no se anima.
         lectura.replaceChildren();
         if (mt.marcados === 0) {
           lectura.append(`Con umbral ${f.decimal(umbral, 2)} el modelo no marca a nadie en riesgo.`);
@@ -577,16 +831,29 @@
             h('strong', { texto: String(Math.round(mt.recall * 100)) }),
             ` de cada 100 personas que sí lo tienen.`);
         }
-        if (graficoRoc) graficoRoc.render(estadoUmbral);
+        if (marcadorRoc) marcadorRoc.mover(estadoUmbral, marcador);
       }
 
-      rango.addEventListener('input', () => { estadoUmbral.umbral = Math.round(parseFloat(rango.value) * 100) / 100; actualizar(); });
+      // Arrastrando con el puntero, el punto de la curva ROC va directo al valor: nunca queda detrás del dedo.
+      // Un salto (atajos, modelo, Re Pág/Av Pág, Inicio/Fin) sí se desplaza; las flechas (0,01) van directo.
+      let arrastrando = false;
+      rango.addEventListener('pointerdown', () => { arrastrando = true; });
+      ['pointerup', 'pointercancel'].forEach(tipo => document.addEventListener(tipo, () => { arrastrando = false; }, true));
+      rango.addEventListener('input', () => {
+        const previo = estadoUmbral.umbral;
+        estadoUmbral.umbral = Math.round(parseFloat(rango.value) * 100) / 100;
+        const salto = !arrastrando && Math.abs(estadoUmbral.umbral - previo) > SALTO_UMBRAL;
+        actualizar({ cifras: MS_CONTEO, marcador: salto ? MS_SALTO : 0 });
+      });
       segmentado.addEventListener('click', ev => {
         const b = ev.target.closest('button[data-valor]');
-        if (b) { estadoUmbral.modelo = b.dataset.valor; actualizar(); }
+        if (b) { estadoUmbral.modelo = b.dataset.valor; actualizar({ cifras: MS_SALTO, marcador: MS_SALTO }); }
       });
-      btnMedio.addEventListener('click', () => { estadoUmbral.umbral = 0.5; actualizar(); });
-      btnVal.addEventListener('click', () => { const uv = uVal(estadoUmbral.modelo); if (uv != null) { estadoUmbral.umbral = uv; actualizar(); } });
+      btnMedio.addEventListener('click', () => { estadoUmbral.umbral = 0.5; actualizar({ cifras: MS_SALTO, marcador: MS_SALTO }); });
+      btnVal.addEventListener('click', () => {
+        const uv = uVal(estadoUmbral.modelo);
+        if (uv != null) { estadoUmbral.umbral = uv; actualizar({ cifras: MS_SALTO, marcador: MS_SALTO }); }
+      });
       actualizar();
     }
 
@@ -648,15 +915,18 @@
       host.appendChild(cont);
       const formato = v => f.decimal(v, 3);
       const tope = Math.max(...filas.map(fl => fl.importancia));
+      const primeraVez = ventanaEntrada();
 
       registrar(G.crearGrafico(cont, (_, ancho, r) => {
-        montar(cont, barrasHorizontales({
+        const entra = primeraVez();
+        const svg = montar(cont, barrasHorizontales({
           'aria-label': 'Importancia media |SHAP| del Random Forest por variable, de mayor a menor. ' + filas.map(fl => `${fl.nombre}: ${formato(fl.importancia)}`).join('; ') + '.',
         }, filas.map(fl => ({
           etiqueta: fl.nombre, valor: fl.importancia,
           html: tooltipHtml(fl.nombre, [`Media |SHAP| <strong>${formato(fl.importancia)}</strong>`],
             fl.grupo === 'censo' ? ['Suma de las variables del Censo 2017; detalle bajo el gráfico'] : ['Variable CASEN']),
         })), ancho, r, { formato, tope }));
+        if (entra !== null) entrar(svg, 'entra-barras', ENTRADA_BARRAS, entra);
       }));
 
       const censo = filas.find(fl => fl.grupo === 'censo' && fl.detalle && fl.detalle.length);
@@ -666,13 +936,18 @@
         det.appendChild(sub);
         host.appendChild(det);
         const detalle = censo.detalle.slice().sort((a, b) => b.importancia - a.importancia);
+        // Su primera vez es la primera que se dibuja con el <details> abierto: cerrado, hay navegadores que
+        // igual miden su ancho y lo dibujan, pero nadie lo ve y la animación no correría.
+        const primeraVezDetalle = ventanaEntrada();
         registrar(G.crearGrafico(sub, (_, ancho, r) => {
-          montar(sub, barrasHorizontales({
+          const entra = det.open ? primeraVezDetalle() : null;
+          const svg = montar(sub, barrasHorizontales({
             'aria-label': 'Variables del Censo 2017 con mayor importancia media |SHAP|. ' + detalle.map(d => `${d.nombre}: ${formato(d.importancia)}`).join('; ') + '.',
           }, detalle.map(d => ({
             etiqueta: d.nombre, valor: d.importancia,
             html: tooltipHtml(d.nombre, [`Media |SHAP| <strong>${formato(d.importancia)}</strong>`], [`<span class="mono">${esc(d.clave)}</span>`]),
           })), ancho, r, { formato, tope }));
+          if (entra !== null) entrar(svg, 'entra-barras', ENTRADA_BARRAS, entra);
         }));
         // los <details> cerrados miden 0: dibujar al abrir
         det.addEventListener('toggle', () => { if (det.open) graficos.forEach(g => g.redibujar()); });
@@ -698,9 +973,11 @@
       const cont = lienzo();
       host.appendChild(cont);
       const maxAbs = Math.max(...vars.flatMap(v => v.tramos.map(t => Math.abs(t.shap_medio)))) || 1;
+      const primeraVez = ventanaEntrada();
 
       registrar(G.crearGrafico(cont, (_, ancho, r) => {
         const el = G.el;
+        const entra = primeraVez();
         const grilla = h('div', { class: 'paneles' });
         cont.appendChild(grilla);
         const paneles = vars.map(v => {
@@ -723,6 +1000,9 @@
           const imax = v.tramos.reduce((a, t, i) => (t.shap_medio > v.tramos[a].shap_medio ? i : a), 0);
           const imin = v.tramos.reduce((a, t, i) => (t.shap_medio < v.tramos[a].shap_medio ? i : a), 0);
           const items = [];
+          const yFin = m.arr + v.tramos.length * filaH;
+          // La línea del cero va primero: así los rótulos (con halo) quedan por encima y se leen completos.
+          svg.appendChild(el('line', { x1: x(0), x2: x(0), y1: m.arr, y2: yFin, class: 'cero' }));
           v.tramos.forEach((t, i) => {
             const y0 = m.arr + i * filaH;
             svg.appendChild(el('text', { x: m.izq, y: y0 + 0.95 * r, class: 'rotulo-fila', 'data-max': w }, t.etiqueta));
@@ -747,14 +1027,13 @@
               html: tooltipHtml(`${v.nombre}: ${t.etiqueta}`, [`SHAP medio <strong>${conSigno(t.shap_medio)}</strong>`],
                 [`${pos ? 'Sube' : 'Baja'} el riesgo predicho`, `${f.entero(t.n)} personas en la muestra`]) });
           });
-          const yFin = m.arr + v.tramos.length * filaH;
-          svg.appendChild(el('line', { x1: x(0), x2: x(0), y1: m.arr, y2: yFin, class: 'cero' }));
           svg.appendChild(el('text', { x: x(0), y: yFin + 1.15 * r, 'text-anchor': 'middle', class: 'eje-texto' }, '0'));
           svg.appendChild(el('text', { x: m.izq + w, y: yFin + 1.15 * r, 'text-anchor': 'end', class: 'eje-texto' }, 'más riesgo →'));
           svg.appendChild(el('text', { x: m.izq, y: yFin + 1.15 * r, 'text-anchor': 'start', class: 'eje-texto' }, '← menos'));
           items.forEach(it => svg.appendChild(it.hit));
           interactivo(svg, items, tooltip);
           montar(lz, svg);
+          if (entra !== null) entrar(svg, 'entra-barras', ENTRADA_BARRAS, entra);   // las barras parten del cero, hacia cada lado
         });
       }));
 
@@ -779,6 +1058,7 @@
         h('div', { class: 'selector' }, h('label', { for: idSel, texto: 'Variable' }), select), grupoAnio));
       const notas = h('div');
       const cont = lienzo();
+      cont.classList.add('fundir-contenedor');   // position: relative, para el fundido cruzado al cambiar de variable
       const tabla = h('div');
       host.append(notas, cont, tabla);
 
@@ -796,14 +1076,18 @@
         return { valor: val, texto: anio != null && prevAnio.has(String(anio)) ? `Promedio ${anio}: ${f.porcentaje(val)}` : `Promedio: ${f.porcentaje(val)}` };
       };
 
-      const grafico = registrar(G.crearGrafico(cont, (_, ancho, r) => {
+      // Se dibuja desde actualizar() (que conoce la variable y el año), no al registrarlo: así la entrada
+      // de las barras ocurre en el primer dibujo real y no en uno que se reemplaza en la misma tarea.
+      const primeraVez = ventanaEntrada();
+      const grafico = G.crearGrafico(cont, (_, ancho, r) => {
         const v = actual();
         const { cats, anio } = categorias(v);
         if (!cats.length) return;
+        const entra = primeraVez();
         const ref = referencia(anio);
         const maximo = Math.max(...cats.map(c => c.tasa), ref ? ref.valor : 0);
         const eje = G.ejeProporcion(maximo * 1.05, limitar(Math.floor((ancho - 4.5 * r) / (3.5 * r)), 2, 8));
-        montar(cont, barrasHorizontales({
+        const svg = montar(cont, barrasHorizontales({
           'aria-label': `Tasa observada de hacinamiento por categoría de ${v.nombre}${anio != null ? ` en ${anio}` : ''}. ` +
             cats.map(c => `${c.etiqueta}: ${f.porcentaje(c.tasa)}`).join('; ') + (ref ? `. ${ref.texto}.` : '.'),
         }, cats.map(c => ({
@@ -811,9 +1095,12 @@
           html: tooltipHtml(c.etiqueta, [`Tasa observada <strong>${f.porcentaje(c.tasa)}</strong>`],
             [`${f.entero(c.n)} personas encuestadas`].concat(ref ? [`${f.puntosConSigno(c.tasa - ref.valor)} frente al promedio`] : [])),
         })), ancho, r, { formato: val => f.porcentaje(val), referencia: ref, tope: eje.tope, conEje: true }));
-      }));
+        if (entra !== null) entrar(svg, 'entra-barras', ENTRADA_BARRAS, entra);
+      });
+      graficos.push(grafico);
 
-      function actualizar() {
+      /** `fundir`: el gráfico anterior se desvanece mientras entra el nuevo (cambio de variable o de año). */
+      function actualizar(fundir = false) {
         const v = actual();
         select.value = v.clave;
         // años, si la variable viene separada por año
@@ -824,7 +1111,7 @@
             v.por_anio.map(p => h('button', { type: 'button', 'data-valor': String(p.anio), 'aria-pressed': String(String(p.anio) === String(estado.anio)), texto: String(p.anio) })));
           seg.addEventListener('click', ev => {
             const b = ev.target.closest('button[data-valor]');
-            if (b) { estado.anio = b.dataset.valor; actualizar(); seg.isConnected && grupoAnio.querySelector(`button[data-valor="${b.dataset.valor}"]`).focus(); }
+            if (b) { estado.anio = b.dataset.valor; actualizar(true); seg.isConnected && grupoAnio.querySelector(`button[data-valor="${b.dataset.valor}"]`).focus(); }
           });
           grupoAnio.append(h('span', { class: 'grupo-etiqueta', id: 'modelo-etq-desc-anio', texto: 'Año CASEN' }), seg);
         }
@@ -833,13 +1120,13 @@
         const lista = [v.nota, ...avisosDe(v)].filter(Boolean).filter((t, i, arr) => arr.indexOf(t) === i);
         if (lista.length) notas.appendChild(h('ul', { class: 'avisos-modelo' }, lista.map(t => h('li', { texto: t }))));
 
-        grafico.render({ clave: v.clave, anio: estado.anio });
+        conFundido(cont, () => grafico.render({ clave: v.clave, anio: estado.anio }), fundir);
         const { cats, anio } = categorias(v);
         tabla.replaceChildren(verDatos(`Tasa observada de hacinamiento por categoría de ${v.nombre}${anio != null ? ` en ${anio}` : ', todos los años juntos'}`,
           [{ titulo: 'Categoría' }, { titulo: 'Tasa observada', num: true }, { titulo: 'Personas', num: true }],
           cats.map(c => [c.etiqueta, f.porcentaje(c.tasa), f.entero(c.n)])));
       }
-      select.addEventListener('change', () => { estado.clave = select.value; actualizar(); });
+      select.addEventListener('change', () => { estado.clave = select.value; actualizar(true); });
       actualizar();
 
       // avisos generales: los que no son de una variable ni de SHAP o de la correlación
@@ -863,30 +1150,38 @@
       const n = corr.matriz.length;
       const iClave = (corr.claves || []).indexOf(OBJETIVO);
       const iObj = iClave >= 0 ? iClave : n - 1;   // si no viene la clave, el objetivo va al final
-      const metodo = corr.metodo === 'spearman' ? 'Spearman' : (corr.metodo || '');
+      // Matriz mixta: V de Cramér (0 a 1, sin signo) en los pares con una variable nominal y Spearman en el resto.
+      const esMixto = Array.isArray(corr.tipos) && corr.tipos.some(fila => Array.isArray(fila) && fila.includes('v'));
+      const esV = (i, j) => esMixto && corr.tipos[i] && corr.tipos[i][j] === 'v';
+      const metodo = corr.metodo === 'spearman' ? 'Spearman' : (esMixto ? 'Spearman y V de Cramér' : (corr.metodo || ''));
 
       const escala = [['c-n3', '−0,5 o menos'], ['c-n2', '−0,5 a −0,3'], ['c-n1', '−0,3 a −0,1'], ['c-0', '−0,1 a 0,1'],
         ['c-p1', '0,1 a 0,3'], ['c-p2', '0,3 a 0,5'], ['c-p3', '0,5 o más']];
       host.appendChild(h('div', { class: 'escala-div', 'aria-hidden': 'true' },
         escala.map(([c, t]) => h('span', {}, h('i', { class: c }), t))));
+      if (esMixto) {
+        host.appendChild(h('p', { class: 'nota-dato', texto: 'Las celdas con una marca en la esquina son V de Cramér (de 0 a 1, sin signo): se usa cuando una de las dos variables no tiene orden natural, como la tenencia, el tipo de vivienda y la nacionalidad. Las demás celdas son correlaciones de Spearman (de −1 a 1). Los dos tipos de valor no son directamente comparables.' }));
+      }
       const cont = lienzo();
       const clave = h('ol', { class: 'clave-corr' });
       host.append(cont, clave);
+      const primeraVez = ventanaEntrada();
 
       registrar(G.crearGrafico(cont, (_, ancho, r) => {
         const el = G.el;
+        const entra = primeraVez();
         const largo = ancho >= 38 * r;
         clave.hidden = largo;
         clave.replaceChildren(...(largo ? [] : nombres.map(nm => h('li', { texto: nm }))));
-        const etiquetaW = largo ? Math.min(13 * r, ancho * 0.32) : 2.25 * r;
+        const etiquetaW = largo ? Math.min(19 * r, ancho * 0.36) : 2.25 * r;
         const celdaMin = 2.6 * r;
         const celda = Math.max(celdaMin, Math.min(3.5 * r, (ancho - etiquetaW - 0.5 * r) / n));
         const cabeza = 1.6 * r;
         const anchoSvg = Math.ceil(etiquetaW + n * celda + 0.5 * r);
         const alto = Math.ceil(cabeza + n * celda + 0.5 * r);
         const svg = el('svg', { width: anchoSvg, height: alto, role: 'img',
-          'aria-label': `Mapa de calor de la correlación de ${metodo} entre ${n} variables. Fila de ${nombres[iObj]}: ` +
-            nombres.map((nm, j) => (j === iObj ? null : `${nm} ${f.decimal(corr.matriz[iObj][j], 2)}`)).filter(Boolean).join('; ') + '. Todos los valores en la tabla "Ver datos".' });
+          'aria-label': `Mapa de calor de la asociación (${metodo}) entre ${n} variables. Fila de ${nombres[iObj]}: ` +
+            nombres.map((nm, j) => (j === iObj ? null : `${nm} ${f.decimal(corr.matriz[iObj][j], 2)}${esV(iObj, j) ? ' (V de Cramér)' : ''}`)).filter(Boolean).join('; ') + '. Todos los valores en la tabla "Ver datos".' });
         const x0 = etiquetaW;
         // encabezados de columna: número de la variable
         for (let j = 0; j < n; j++) {
@@ -906,8 +1201,18 @@
             svg.appendChild(rect);
             svg.appendChild(el('text', { x: x0 + j * celda + celda / 2, y: y + celda / 2, dy: '0.32em', 'text-anchor': 'middle', class: `texto-celda ${k.t}` },
               diag ? '1' : f.decimal(v, 2)));
-            items.push({ x: x0 + j * celda + celda / 2, y, nodos: [rect], hit: rect,
-              html: tooltipHtml(`${nombres[i]} y ${nombres[j]}`, [`Correlación de ${esc(metodo)} <strong>${f.decimal(v, 3)}</strong>`]) });
+            const nodos = [rect];
+            if (!diag && esV(i, j)) {
+              const m = celda * 0.3, xd = x0 + (j + 1) * celda;
+              const marca = el('polygon', { points: `${xd - m},${y} ${xd},${y} ${xd},${y + m}`, class: 'marca-cramer',
+                style: 'fill: var(--texto); opacity: 0.6; pointer-events: none' });
+              svg.appendChild(marca);
+            }
+            const lineaTip = diag ? `Correlación de ${esc(metodo)} <strong>${f.decimal(v, 3)}</strong>`
+              : esV(i, j) ? `V de Cramér <strong>${f.decimal(v, 3)}</strong> (de 0 a 1, sin signo)`
+                : `Correlación de ${esMixto ? 'Spearman' : esc(metodo)} <strong>${f.decimal(v, 3)}</strong>`;
+            items.push({ x: x0 + j * celda + celda / 2, y, nodos, hit: rect,
+              html: tooltipHtml(`${nombres[i]} y ${nombres[j]}`, [lineaTip]) });
           }
         }
         // resaltar la fila del objetivo
@@ -917,13 +1222,14 @@
         if (anchoSvg > ancho) { marco.setAttribute('tabindex', '0'); marco.setAttribute('aria-label', 'Mapa de calor, desplazable horizontalmente'); }
         cont.appendChild(marco);
         montar(marco, svg);
+        if (entra !== null) entrar(svg, 'entra-celdas', entradaCeldas(n), entra);
       }));
 
       const avCorr = avisos.filter(a => AVISO_CORRELACION.test(a) && !AVISO_SHAP.test(a));
       if (avCorr.length) host.appendChild(listaAvisos(avCorr));
-      host.appendChild(verDatos(`Correlación de ${metodo} entre las variables (fila resaltada: ${nombres[iObj]})`,
+      host.appendChild(verDatos(`Asociación (${metodo}) entre las variables (fila resaltada: ${nombres[iObj]})${esMixto ? '. Los valores con V son V de Cramér' : ''}`,
         [{ titulo: 'Variable' }, ...nombres.map((nm, j) => ({ titulo: `${j + 1}. ${nm}`, num: true }))],
-        nombres.map((nm, i) => [`${i + 1}. ${nm}`, ...corr.matriz[i].map(v => f.decimal(v, 3))])));
+        nombres.map((nm, i) => [`${i + 1}. ${nm}`, ...corr.matriz[i].map((v, j) => f.decimal(v, 3) + (i !== j && esV(i, j) ? ' V' : ''))])));
     }
 
     // ---- diccionario de variables --------------------------------------------------------
@@ -988,6 +1294,7 @@
       render() {
         graficos.length = 0;
         graficoRoc = null;
+        marcadorRoc = null;
         tooltip.ocultar();
         if (!datos) { renderSinDatos(); dibujado = true; return; }
         // Cada bloque se dibuja por separado: un dato faltante en uno no impide los demás.

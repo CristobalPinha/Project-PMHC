@@ -29,16 +29,31 @@
     ).join(' ');
   }
 
-  /** Tooltip compartido por el mapa y los gráficos. */
+  /** :focus-visible con respaldo para navegadores antiguos que no lo reconocen (ahí se asume foco de teclado). */
+  function focoVisible(el) {
+    try { return el.matches(':focus-visible'); } catch (e) { return true; }
+  }
+
+  /** Tooltip compartido por el mapa y los gráficos. La entrada y salida (opacidad y desplazamiento) están en mov-mapa.css. */
   function crearTooltip(nodo) {
+    /** Mantiene el tooltip dentro de la ventana: centrado sobre (x, y) salvo en los bordes, con 8 px de margen. */
+    function colocar(x, y) {
+      const margen = 8;
+      nodo.style.left = '0px';   // medir con el ancho natural: un left grande lo encogería (elemento fixed)
+      const ancho = nodo.offsetWidth;
+      const alto = nodo.offsetHeight;
+      const minX = ancho / 2 + margen;
+      const maxX = Math.max(minX, document.documentElement.clientWidth - ancho / 2 - margen);
+      nodo.style.left = Math.min(Math.max(x, minX), maxX) + 'px';
+      nodo.style.top = Math.max(y, alto + 12 + margen) + 'px';
+    }
     return {
       mostrar(html, x, y) {
         nodo.innerHTML = html;
-        nodo.style.left = x + 'px';
-        nodo.style.top = y + 'px';
+        colocar(x, y);
         nodo.classList.add('visible');
       },
-      mover(x, y) { nodo.style.left = x + 'px'; nodo.style.top = y + 'px'; },
+      mover(x, y) { colocar(x, y); },
       ocultar() { nodo.classList.remove('visible'); },
     };
   }
@@ -80,6 +95,23 @@
     const pathPorCut = new Map();
     const alternar = cut => estado.set({ seleccion: estado.get().seleccion === cut ? null : cut });
 
+    // Capa de resalte (cursor y foco de teclado): se dibuja encima de todas las comunas, sin reordenar
+    // el SVG ni el orden de tabulación, para que el contorno no lo tapen las vecinas. Aparece y se
+    // desvanece por opacidad (ver mov-mapa.css); al pasar de una comuna a otra solo cambia el trazo.
+    const resalte = document.createElementNS(SVG_NS, 'path');
+    resalte.setAttribute('class', 'comuna-resalte');
+    resalte.setAttribute('aria-hidden', 'true');
+    const sobre = { hover: null, foco: null };   // el foco de teclado tiene prioridad sobre el cursor
+
+    function actualizarResalte() {
+      const p = sobre.foco || sobre.hover;
+      if (!p) { resalte.classList.remove('activo'); return; }   // se conserva el trazo mientras se desvanece
+      const d = p.getAttribute('d');
+      if (resalte.getAttribute('d') !== d) resalte.setAttribute('d', d);
+      resalte.setAttribute('data-modo', sobre.foco ? 'foco' : 'hover');
+      resalte.classList.add('activo');
+    }
+
     modelo.comunas.forEach(c => {
       const path = document.createElementNS(SVG_NS, 'path');
       path.setAttribute('d', trazo(c.rings, proyectar));
@@ -92,23 +124,44 @@
       const mostrar = (x, y) => tooltip.mostrar(contenidoTooltip(c, estado.get().anio, anioBase, nivelActual), x, y);
       const centro = () => { const r = path.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
 
-      path.addEventListener('mouseenter', ev => mostrar(ev.clientX, ev.clientY));
+      path.addEventListener('mouseenter', ev => {
+        sobre.hover = path; actualizarResalte();
+        mostrar(ev.clientX, ev.clientY);
+      });
       path.addEventListener('mousemove', ev => tooltip.mover(ev.clientX, ev.clientY));
-      path.addEventListener('mouseleave', () => tooltip.ocultar());
-      path.addEventListener('focus', () => mostrar(...centro()));
-      path.addEventListener('blur', () => tooltip.ocultar());
+      path.addEventListener('mouseleave', () => {
+        if (sobre.hover === path) sobre.hover = null;
+        actualizarResalte();
+        tooltip.ocultar();
+      });
+      path.addEventListener('focus', () => {
+        // El anillo de foco solo con teclado (igual que :focus-visible); un clic de ratón no lo muestra.
+        if (focoVisible(path)) { sobre.foco = path; actualizarResalte(); }
+        // Con el cursor encima, el tooltip ya está junto al cursor: no se reubica al centro de la comuna.
+        if (sobre.hover !== path) mostrar(...centro());
+      });
+      path.addEventListener('blur', () => {
+        if (sobre.foco === path) { sobre.foco = null; actualizarResalte(); }
+        tooltip.ocultar();
+      });
       path.addEventListener('click', () => alternar(c.cut));
       path.addEventListener('keydown', ev => {
         if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); alternar(c.cut); }
       });
     });
 
+    svg.appendChild(resalte);
+
     const borde = document.createElementNS(SVG_NS, 'path');
     borde.setAttribute('class', 'comuna-borde');
     borde.setAttribute('aria-hidden', 'true');
     svg.appendChild(borde);
 
+    let seleccionMostrada = null;
+
     function render({ anio, seleccion }) {
+      // El color de cada comuna lo anima el CSS (transición de fill al cambiar data-nivel): se reasigna
+      // el valor final de inmediato y, si cambia de nuevo a mitad de camino, la transición parte del color actual.
       modelo.comunas.forEach(c => {
         const s = PMHC.datos.valor(c, anio);
         const path = pathPorCut.get(c.cut);
@@ -118,10 +171,25 @@
       });
       // El borde de la comuna seleccionada va en una capa aparte, encima de todo,
       // para que no lo tapen las vecinas sin alterar el orden de tabulación.
-      const sel = seleccion != null ? pathPorCut.get(seleccion) : null;
-      borde.setAttribute('d', sel ? sel.getAttribute('d') : '');
-      borde.style.display = sel ? '' : 'none';
+      // Aparece y se desvanece por opacidad; al quitar la selección se conserva el trazo mientras se desvanece.
+      if (seleccion !== seleccionMostrada) {
+        seleccionMostrada = seleccion;
+        const sel = seleccion != null ? pathPorCut.get(seleccion) : null;
+        if (sel) {
+          borde.setAttribute('d', sel.getAttribute('d'));
+          borde.classList.add('activo');
+        } else {
+          borde.classList.remove('activo');
+        }
+      }
+      // Si el cursor ya no está sobre la comuna resaltada (p. ej. se cambió de pestaña con el cursor encima),
+      // se libera el resalte en vez de dejarlo pegado.
+      if (sobre.hover && !sobre.hover.matches(':hover')) { sobre.hover = null; actualizarResalte(); }
     }
+
+    // Primer dibujo dentro de crear(): los niveles quedan asignados antes de que otra vista (o el navegador)
+    // calcule estilos por primera vez; así el color inicial no se anima (solo se animan los cambios posteriores).
+    render(estado.get());
 
     return { render };
   }
