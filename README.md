@@ -15,6 +15,26 @@ El tablero «Riesgo de hacinamiento por comuna» es un único HTML que se abre s
 
 Random Forest de profundidad 6 (400 árboles, `min_samples_leaf=5`, `max_features=0,5`) sobre 68 variables: 10 de CASEN (a nivel de persona y de hogar, con `quintil_ingreso` como variable de ingreso) y 58 del contexto comunal del Censo 2017. El desbalance de clases (8,8 % de personas en hogares con hacinamiento) se trata con `class_weight="balanced"`; SMOTE se evaluó y se conserva solo como referencia comparativa, porque rindió menos en validación cruzada y no forma parte del modelo final. Los AUC-ROC de la corrida unificada son 0,804 ± 0,006 para el Random Forest y 0,801 ± 0,008 para la Regresión Logística (validación cruzada de 5 folds agrupada por hogar), y 0,803 y 0,794 al predecir 2024 con modelos entrenados con 2017 y 2022.
 
+## Datos de entrada
+
+El repositorio no incluye datos (están en `.gitignore`). Antes de correr `main.py`, cada integrante deja estos archivos en `data/raw/`:
+
+| Archivo | Origen |
+|---|---|
+| `CASEN/{año}/casen_{año}.csv` (2017, 2022 y 2024) | Base STATA oficial del Observatorio Social, convertida con `src.preparar_casen` |
+| `2017/Censo/Microdato_Censo2017-Viviendas.csv` | Microdato de viviendas del Censo 2017 (INE) |
+| `2024/Censo/csv/*.csv` | Tablas comunales del Censo 2024 (INE) |
+
+CASEN debe ser la base oficial completa: un CSV reducido o preprocesado no trae `folio` (hogar) ni `expr` (factor de expansión), y sin ellos no hay validación agrupada por hogar ni quintil de ingreso. Las bases verificadas son `casen_2017.dta.zip`, `casen_2022.dta` (versión original, no la «STATA_18 marzo 2024») y `casen_2024.dta`. Para convertirlas:
+
+```bash
+python -m src.preparar_casen --anio 2017 --dta ruta/casen_2017.dta.zip
+python -m src.preparar_casen --anio 2022 --dta ruta/casen_2022.dta
+python -m src.preparar_casen --anio 2024 --dta ruta/casen_2024.dta
+```
+
+Si falta alguna columna obligatoria (`folio`, `expr`, `ytotcorh`, `estrato`, `region`, `hh_d_hacina_2015`), la limpieza se detiene al cargar el archivo y dice cuál falta.
+
 ## Corrida unificada (Fase 6)
 
 Todas las cifras del informe final salen de una sola corrida con los mismos datos (`quintil_ingreso` como variable de ingreso) y el mismo código:

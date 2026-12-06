@@ -42,7 +42,7 @@ entrenamiento → evaluación → explicabilidad SHAP → gráficos.
 
 ## 3. Limpieza CASEN — hallazgos relevantes
 
-- **Columnas ausentes esperadas:** `folio` e `id_persona` no están en los CSV de entrada (`casen_{año}.csv`) — es un warning esperado, no un error; estas columnas ya no existen desde que se reemplazaron por CSV pre-procesados en vez de los `.dta` originales.
+- **Columnas ausentes (obsoleto):** en esta corrida de julio de 2026, `folio` e `id_persona` faltaban porque se usaron CSV preprocesados en vez de las bases `.dta` oficiales. Desde la Fase 6 eso es un error: la limpieza exige la base oficial completa (ver «Datos de entrada» en el README y `src.preparar_casen`).
 - **Códigos especiales detectados** (9/98/99 = sin respuesta) en `esc` y `edad`:
   - 2017: `esc` 2.39%, `edad` 1.25%
   - 2022: `esc` 2.63%, `edad` 1.31%

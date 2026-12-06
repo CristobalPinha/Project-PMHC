@@ -21,6 +21,8 @@ import numpy as np
 import pandas as pd
 from sklearn.impute import KNNImputer
 
+from src.preparar_casen import columnas_faltantes, mensaje_faltantes
+
 
 # ===========================================================================
 # CONSTANTES GLOBALES
@@ -506,6 +508,12 @@ def procesar_casen(ano: int, ruta_entrada: Optional[str] = None) -> Optional[pd.
     df = cargar_casen(ruta_entrada)
     if df is None:
         return None
+
+    # Sin folio, factor de expansión o ingreso la limpieza seguiría en silencio y el
+    # modelo perdería la validación por hogar y el quintil de ingreso: se detiene aquí.
+    faltantes = columnas_faltantes(df.columns)
+    if faltantes:
+        raise ValueError(mensaje_faltantes(ano, faltantes))
 
     diagnosticar_dataframe(df, etapa="carga")
 
