@@ -1,0 +1,1711 @@
+{
+ "generado": "2026-12-11T01:14:50",
+ "muestra": {
+  "n": 3000,
+  "semilla": 42,
+  "n_test": 18279,
+  "origen": "conjunto de prueba de la partición aleatoria por hogar (construir_matriz_ml)"
+ },
+ "verificacion_tabla_4_8": {
+  "disponible": true,
+  "variables_comparadas": 17,
+  "max_diferencia_absoluta": 6.938893903907228e-18,
+  "reproduce": true,
+  "tolerancia": 1e-06,
+  "orden_top10_igual": true,
+  "censo_total": 0.057431615186338346,
+  "censo_total_tabla": 0.05743161518633834
+ },
+ "M5": {
+  "version_shap": "0.54.1",
+  "explicador": "shap.TreeExplainer(modelo) sin datos de fondo (src.explainability.calcular_shap)",
+  "feature_perturbation": "tree_path_dependent",
+  "model_output": "raw",
+  "datos_de_fondo": null,
+  "salida_explicada": "probabilidad cruda de la clase 1 del bosque entrenado con class_weight='balanced' (predict_proba, sin calibrar y sin transformar a log-odds)",
+  "valor_base": 0.5000178742726029,
+  "valor_base_media_raices": 0.5000178742724873,
+  "max_error_aditividad": 6.039613253960852e-14,
+  "media_proba_cruda_muestra": 0.3721639480986981,
+  "media_proba_cruda_train": 0.37877135256491123,
+  "prevalencia_train": 0.08900911496618641,
+  "prevalencia_muestra": 0.09033333333333333,
+  "media_suma_shap_muestra": -0.12785392617395108,
+  "unidades": "Probabilidad cruda (0 a 1) del bosque con pesos de clase. La importancia de la Tabla 4.8 y de la Figura 4.4 es la media de |ϕ| en esas unidades: 0,1018 equivale a unos 10 puntos porcentuales de probabilidad sin calibrar."
+ },
+ "importancia": {
+  "ten_viv": 0.1018467156346749,
+  "edad": 0.08053260680275852,
+  "esc": 0.06829433078365975,
+  "allega_int": 0.06577351847844787,
+  "quintil_ingreso": 0.03163478558523318,
+  "r1a": 0.027159416954045265,
+  "esc_no_aplica": 0.012166283850107578,
+  "v1": 0.011733334461738134,
+  "TIPO_VIVIENDA_PROP_4": 0.00795736604256875,
+  "allega_ext": 0.006292333543102825,
+  "MAT_PAREDES_PROP_6": 0.004156674911998428,
+  "MAT_PISO_PROP_1": 0.0030947739866663713,
+  "MAT_PAREDES_PROP_4": 0.0029244243202532806,
+  "MAT_PISO_PROP_5": 0.0027266699364139994,
+  "MAT_PISO_PROP_3": 0.0027051567129433773,
+  "MAT_TECHO_PROP_6": 0.002637600730158227,
+  "MAT_TECHO_PROP_4": 0.0023426956719749016,
+  "ORIGEN_AGUA_PROP_3": 0.0022893271753687524,
+  "MAT_PISO_PROP_2": 0.00228294771250889,
+  "MAT_PISO_PROP_4": 0.0021450263181443012,
+  "TIPO_VIVIENDA_PROP_3": 0.0020450145754390553,
+  "N_PERSONAS_MEDIA": 0.0017264917116474854,
+  "MAT_TECHO_PROP_3": 0.0014046335884192003,
+  "TIPO_VIVIENDA_PROP_8": 0.0012897641218340822,
+  "ORIGEN_AGUA_PROP_1": 0.0010464161713009332,
+  "v2": 0.0009915310172896234,
+  "MAT_PAREDES_PROP_7": 0.000969617680227933,
+  "N_DORMITORIOS_MEDIA": 0.0009517656065972381,
+  "N_HOGARES_STD": 0.0008989767478631491,
+  "OCUPACION_VIVIENDA_PROP_3": 0.0008567817080053265,
+  "MAT_TECHO_PROP_5": 0.000785218021351567,
+  "MAT_PAREDES_PROP_1": 0.0007289203220950761,
+  "MAT_PAREDES_PROP_3": 0.0007112970776803266,
+  "MAT_TECHO_PROP_2": 0.0006668512936239349,
+  "ORIGEN_AGUA_PROP_4": 0.0006597477453639109,
+  "ORIGEN_AGUA_PROP_2": 0.0006401958429579337,
+  "MAT_TECHO_PROP_1": 0.0006201899114329796,
+  "N_HOGARES_MEDIA": 0.0005884122623301924,
+  "N_VIVIENDAS": 0.0005809171443290002,
+  "MAT_PAREDES_PROP_5": 0.00054385729608897,
+  "N_PERSONAS_STD": 0.0005295060861865492,
+  "TIPO_VIVIENDA_PROP_7": 0.00043652964949951673,
+  "TIPO_VIVIENDA_PROP_10": 0.0004196283104561334,
+  "N_DORMITORIOS_STD": 0.00036038026183015385,
+  "TIPO_VIVIENDA_PROP_6": 0.00031918462542324946,
+  "TIPO_VIVIENDA_PROP_1": 0.0003176591721952942,
+  "OCUPACION_VIVIENDA_PROP_4": 0.0002850104574957878,
+  "OCUPACION_VIVIENDA_PROP_2": 0.00025525970257232684,
+  "TIPO_VIVIENDA_PROP_2": 0.0002511530970699786,
+  "MAT_PAREDES_PROP_2": 0.00021579649252264775,
+  "TIPO_VIVIENDA_PROP_5": 0.00020173613054519463,
+  "OCUPACION_VIVIENDA_PROP_1": 0.00017347419646364615,
+  "N_DORMITORIOS_P25": 0.0001419996708387486,
+  "N_PERSONAS_P90": 0.00012144405984928712,
+  "N_PERSONAS_P75": 9.649293425782289e-05,
+  "N_PERSONAS_MEDIANA": 7.608529620673107e-05,
+  "N_PERSONAS_P25": 5.9972453455950666e-05,
+  "N_DORMITORIOS_P75": 3.7244729346640074e-05,
+  "TIPO_VIVIENDA_PROP_9": 3.622764295693995e-05,
+  "N_DORMITORIOS_P90": 3.3438945574358885e-05,
+  "N_DORMITORIOS_P10": 3.2354470274936244e-05,
+  "N_DORMITORIOS_MEDIANA": 3.180608676425392e-05,
+  "N_HOGARES_P10": 1.3380326995501434e-05,
+  "N_PERSONAS_P10": 8.118039969116415e-06,
+  "N_HOGARES_P75": 0.0,
+  "N_HOGARES_P25": 0.0,
+  "N_HOGARES_P90": 0.0,
+  "N_HOGARES_MEDIANA": 0.0
+ },
+ "E2": {
+  "direccion": {
+   "ten_viv": {
+    "nombre": "Tenencia de la vivienda",
+    "importancia": 0.10184671563467484,
+    "por_grupo": [
+     {
+      "grupo": "Propia",
+      "n": 1700,
+      "media": -0.10658536492147071,
+      "mediana": -0.11313252486199352,
+      "p10": -0.13766162803713577,
+      "p90": -0.06378128844710267,
+      "fraccion_positiva": 0.000588235294117647
+     },
+     {
+      "grupo": "Arrendada",
+      "n": 808,
+      "media": 0.0961042905189855,
+      "mediana": 0.10264010062375836,
+      "p10": 0.0469202420889161,
+      "p90": 0.13231214452241946,
+      "fraccion_positiva": 1.0
+     },
+     {
+      "grupo": "Cedida",
+      "n": 414,
+      "media": 0.09524376086799262,
+      "mediana": 0.10243542017273727,
+      "p10": 0.06696283201813794,
+      "p90": 0.11488909448121006,
+      "fraccion_positiva": 0.9927536231884058
+     },
+     {
+      "grupo": "Poseedor/ocupante irregular, usufructo u otro",
+      "n": 78,
+      "media": 0.09214684462582202,
+      "mediana": 0.09429422999309278,
+      "p10": 0.06747675764109162,
+      "p90": 0.11326299445089415,
+      "fraccion_positiva": 1.0
+     }
+    ],
+    "grupo_que_mas_sube": "Arrendada",
+    "grupo_que_mas_baja": "Propia",
+    "rango_medias": 0.2026896554404562
+   },
+   "edad": {
+    "nombre": "Edad",
+    "importancia": 0.08053260680275846,
+    "por_grupo": [
+     {
+      "grupo": "0 a 14 años",
+      "n": 537,
+      "media": 0.06452663205912353,
+      "mediana": 0.06341578909843973,
+      "p10": 0.0420938263262971,
+      "p90": 0.09131234861670055,
+      "fraccion_positiva": 1.0
+     },
+     {
+      "grupo": "15 a 29 años",
+      "n": 686,
+      "media": 0.046470190995433855,
+      "mediana": 0.043599592290281895,
+      "p10": 0.02288112755951403,
+      "p90": 0.07796554669262637,
+      "fraccion_positiva": 1.0
+     },
+     {
+      "grupo": "30 a 44 años",
+      "n": 623,
+      "media": 0.03529443739834271,
+      "mediana": 0.034055058511095665,
+      "p10": 0.014338242990553378,
+      "p90": 0.06239613877386017,
+      "fraccion_positiva": 0.9325842696629213
+     },
+     {
+      "grupo": "45 a 59 años",
+      "n": 569,
+      "media": -0.10556655410555323,
+      "mediana": -0.09979386082240847,
+      "p10": -0.1687791632639659,
+      "p90": -0.048791025684213736,
+      "fraccion_positiva": 0.0
+     },
+     {
+      "grupo": "60 años o más",
+      "n": 585,
+      "media": -0.15653266979620548,
+      "mediana": -0.17207333491143603,
+      "p10": -0.20991932346758813,
+      "p90": -0.09117864762734026,
+      "fraccion_positiva": 0.0
+     }
+    ],
+    "grupo_que_mas_sube": "0 a 14 años",
+    "grupo_que_mas_baja": "60 años o más",
+    "rango_medias": 0.22105930185532902
+   },
+   "esc": {
+    "nombre": "Años de escolaridad",
+    "importancia": 0.0682943307836596,
+    "por_grupo": [
+     {
+      "grupo": "0 a 8 años",
+      "n": 414,
+      "media": 0.034972256220093666,
+      "mediana": 0.03252749037626386,
+      "p10": 0.02392244019116604,
+      "p90": 0.048911636457287994,
+      "fraccion_positiva": 1.0
+     },
+     {
+      "grupo": "9 a 12 años",
+      "n": 1001,
+      "media": 0.03143206313258132,
+      "mediana": 0.032867910969274036,
+      "p10": 0.016185405310129627,
+      "p90": 0.04600931587418814,
+      "fraccion_positiva": 1.0
+     },
+     {
+      "grupo": "13 a 16 años",
+      "n": 609,
+      "media": -0.11581719065910387,
+      "mediana": -0.11075627885102282,
+      "p10": -0.16773331335162306,
+      "p90": -0.06895671638585762,
+      "fraccion_positiva": 0.0
+     },
+     {
+      "grupo": "17 años o más",
+      "n": 439,
+      "media": -0.13520447429410565,
+      "mediana": -0.12658853524090521,
+      "p10": -0.18172819334500936,
+      "p90": -0.09703102862861915,
+      "fraccion_positiva": 0.0
+     },
+     {
+      "grupo": "Menores de 15 años (escolaridad no aplica)",
+      "n": 537,
+      "media": 0.05410344460640496,
+      "mediana": 0.05538157098561904,
+      "p10": 0.04238579222851358,
+      "p90": 0.06244279115378005,
+      "fraccion_positiva": 1.0
+     }
+    ],
+    "grupo_que_mas_sube": "Menores de 15 años (escolaridad no aplica)",
+    "grupo_que_mas_baja": "17 años o más",
+    "rango_medias": 0.1893079189005106
+   },
+   "allega_int": {
+    "nombre": "Allegamiento interno",
+    "importancia": 0.06577351847844796,
+    "por_grupo": [
+     {
+      "grupo": "Sin allegamiento interno",
+      "n": 2234,
+      "media": -0.05645445694868635,
+      "mediana": -0.055090202229693776,
+      "p10": -0.0955626442375806,
+      "p90": -0.026162619426896187,
+      "fraccion_positiva": 0.0
+     },
+     {
+      "grupo": "Con allegamiento interno",
+      "n": 766,
+      "media": 0.09295208696080755,
+      "mediana": 0.08947830305604415,
+      "p10": 0.04430994485716486,
+      "p90": 0.14908059920989136,
+      "fraccion_positiva": 1.0
+     }
+    ],
+    "grupo_que_mas_sube": "Con allegamiento interno",
+    "grupo_que_mas_baja": "Sin allegamiento interno",
+    "rango_medias": 0.1494065439094939
+   },
+   "quintil_ingreso": {
+    "nombre": "Quintil de ingreso",
+    "importancia": 0.03163478558523322,
+    "por_grupo": [
+     {
+      "grupo": "Quintil 1 (menor ingreso)",
+      "n": 438,
+      "media": 0.022647830549604463,
+      "mediana": 0.02358185965960346,
+      "p10": 0.012469400957937126,
+      "p90": 0.03269913086230594,
+      "fraccion_positiva": 1.0
+     },
+     {
+      "grupo": "Quintil 2",
+      "n": 485,
+      "media": 0.02189738896029282,
+      "mediana": 0.021154200428895067,
+      "p10": 0.012178969649057465,
+      "p90": 0.03427504665838955,
+      "fraccion_positiva": 1.0
+     },
+     {
+      "grupo": "Quintil 3",
+      "n": 644,
+      "media": 0.019485424770778064,
+      "mediana": 0.017738410224048914,
+      "p10": 0.011208517423252289,
+      "p90": 0.031044208143037023,
+      "fraccion_positiva": 1.0
+     },
+     {
+      "grupo": "Quintil 4",
+      "n": 732,
+      "media": -0.004964544963562835,
+      "mediana": -0.002991932215159432,
+      "p10": -0.020062546340761503,
+      "p90": 0.005257149298474727,
+      "fraccion_positiva": 0.3633879781420765
+     },
+     {
+      "grupo": "Quintil 5 (mayor ingreso)",
+      "n": 701,
+      "media": -0.08035896027650649,
+      "mediana": -0.07498634219240395,
+      "p10": -0.13220210579418798,
+      "p90": -0.046228480456020835,
+      "fraccion_positiva": 0.0
+     }
+    ],
+    "grupo_que_mas_sube": "Quintil 1 (menor ingreso)",
+    "grupo_que_mas_baja": "Quintil 5 (mayor ingreso)",
+    "rango_medias": 0.10300679082611096
+   },
+   "r1a": {
+    "nombre": "Nacionalidad",
+    "importancia": 0.027159416954045213,
+    "por_grupo": [
+     {
+      "grupo": "Chile (exclusivamente)",
+      "n": 2696,
+      "media": -0.020278329431055987,
+      "mediana": -0.01620653497482941,
+      "p10": -0.03516128263518928,
+      "p90": -0.011637019506702389,
+      "fraccion_positiva": 0.0
+     },
+     {
+      "grupo": "Chile y otro país",
+      "n": 54,
+      "media": 0.017674151501432863,
+      "mediana": 0.014415986728465256,
+      "p10": 0.0071349850758657025,
+      "p90": 0.036506242734144365,
+      "fraccion_positiva": 1.0
+     },
+     {
+      "grupo": "Otro país (extranjeros)",
+      "n": 250,
+      "media": 0.10341388213972535,
+      "mediana": 0.0991348195188349,
+      "p10": 0.05754208131866328,
+      "p90": 0.1548232848802943,
+      "fraccion_positiva": 1.0
+     }
+    ],
+    "grupo_que_mas_sube": "Otro país (extranjeros)",
+    "grupo_que_mas_baja": "Chile (exclusivamente)",
+    "rango_medias": 0.12369221157078134
+   },
+   "esc_no_aplica": {
+    "nombre": "Escolaridad no aplica (menor de 15)",
+    "importancia": 0.012166283850107604,
+    "por_grupo": [
+     {
+      "grupo": "15 años o más",
+      "n": 2463,
+      "media": -0.010268966101600979,
+      "mediana": -0.01005605704851886,
+      "p10": -0.015341520892029722,
+      "p90": -0.005739877296870192,
+      "fraccion_positiva": 0.0
+     },
+     {
+      "grupo": "Menor de 15 años",
+      "n": 537,
+      "media": 0.0208685065960514,
+      "mediana": 0.021071122136793546,
+      "p10": 0.00997914037788336,
+      "p90": 0.02945261852768478,
+      "fraccion_positiva": 1.0
+     }
+    ],
+    "grupo_que_mas_sube": "Menor de 15 años",
+    "grupo_que_mas_baja": "15 años o más",
+    "rango_medias": 0.03113747269765238
+   },
+   "v1": {
+    "nombre": "Tipo de vivienda",
+    "importancia": 0.011733334461738128,
+    "por_grupo": [
+     {
+      "grupo": "Casa aislada (no pareada)",
+      "n": 854,
+      "media": -0.01984361323534433,
+      "mediana": -0.015350786656128972,
+      "p10": -0.037675380781410715,
+      "p90": -0.010002313918463615,
+      "fraccion_positiva": 0.0
+     },
+     {
+      "grupo": "Casa pareada por un lado",
+      "n": 981,
+      "media": -0.004625994757186957,
+      "mediana": -0.004134176427720526,
+      "p10": -0.013368846805589285,
+      "p90": 0.0021922842708109883,
+      "fraccion_positiva": 0.145769622833843
+     },
+     {
+      "grupo": "Casa pareada por ambos lados",
+      "n": 425,
+      "media": 0.008951394707021824,
+      "mediana": 0.006796654311187842,
+      "p10": 0.004310010274207375,
+      "p90": 0.017694657452753195,
+      "fraccion_positiva": 1.0
+     },
+     {
+      "grupo": "Departamento en edificio con ascensor",
+      "n": 358,
+      "media": 0.005866085559799662,
+      "mediana": 0.005151604318692804,
+      "p10": 0.0037057185116401714,
+      "p90": 0.00877309904022719,
+      "fraccion_positiva": 1.0
+     },
+     {
+      "grupo": "Departamento en edificio sin ascensor",
+      "n": 357,
+      "media": 0.01694495056189542,
+      "mediana": 0.011949941308235896,
+      "p10": 0.007419671057001905,
+      "p90": 0.037203306827162226,
+      "fraccion_positiva": 1.0
+     },
+     {
+      "grupo": "Otras categorías (menos de 30 personas cada una)",
+      "n": 25,
+      "media": 0.021850553214812024,
+      "mediana": 0.021064677439499028,
+      "p10": 0.01700601352149105,
+      "p90": 0.024743764230003535,
+      "fraccion_positiva": 1.0,
+      "detalle": [
+       "Pieza en casa antigua o conventillo (2017) / Pieza en casa antigua, en conventillo, en galpón o espacio subdividido (2022 y 2024)",
+       "Mediagua, mejora o vivienda de emergencia",
+       "Vivienda tradicional indígena",
+       "Rancho o choza"
+      ],
+      "n_por_categoria": [
+       18,
+       5,
+       1,
+       1
+      ]
+     }
+    ],
+    "grupo_que_mas_sube": "Otras categorías (menos de 30 personas cada una)",
+    "grupo_que_mas_baja": "Casa aislada (no pareada)",
+    "rango_medias": 0.041694166450156354
+   },
+   "TIPO_VIVIENDA_PROP_4": {
+    "nombre": "Censo: proporción comunal de piezas en casa antigua o conventillo",
+    "importancia": 0.007957366042568739,
+    "por_grupo": [
+     {
+      "grupo": "Cuartil 1: 0,0 % a 0,3 %",
+      "n": 878,
+      "media": -0.018733895115202293,
+      "mediana": -0.012989880217905814,
+      "p10": -0.04633613301116339,
+      "p90": -0.0012694276819268724,
+      "fraccion_positiva": 0.0011389521640091116
+     },
+     {
+      "grupo": "Cuartil 2: 0,3 % a 0,6 %",
+      "n": 632,
+      "media": -0.0015204667894108354,
+      "mediana": -0.0011192766410031427,
+      "p10": -0.002697318958342717,
+      "p90": 6.301284170569119e-05,
+      "fraccion_positiva": 0.10917721518987342
+     },
+     {
+      "grupo": "Cuartil 3: 0,6 % a 1,4 %",
+      "n": 741,
+      "media": -0.0007685104171073985,
+      "mediana": -0.000510091231823548,
+      "p10": -0.0018478448625783078,
+      "p90": 0.0007530875811596985,
+      "fraccion_positiva": 0.29284750337381915
+     },
+     {
+      "grupo": "Cuartil 4: 1,5 % a 6,2 %",
+      "n": 749,
+      "media": 0.007365468262889056,
+      "mediana": 0.0048575495765675126,
+      "p10": 6.190432861186291e-05,
+      "p90": 0.01923856538537068,
+      "fraccion_positiva": 0.9145527369826435
+     }
+    ],
+    "grupo_que_mas_sube": "Cuartil 4: 1,5 % a 6,2 %",
+    "grupo_que_mas_baja": "Cuartil 1: 0,0 % a 0,3 %",
+    "rango_medias": 0.02609936337809135
+   },
+   "allega_ext": {
+    "nombre": "Allegamiento externo",
+    "importancia": 0.006292333543102825,
+    "por_grupo": [
+     {
+      "grupo": "Sin allegamiento externo",
+      "n": 2888,
+      "media": -0.004119733045122607,
+      "mediana": -0.0036043612652242435,
+      "p10": -0.0070896929028034135,
+      "p90": -0.002267422499989563,
+      "fraccion_positiva": 0.0
+     },
+     {
+      "grupo": "Con allegamiento externo",
+      "n": 112,
+      "media": 0.06231438924102128,
+      "mediana": 0.05097673171031246,
+      "p10": 0.032687735750460925,
+      "p90": 0.11063670475451423,
+      "fraccion_positiva": 1.0
+     }
+    ],
+    "grupo_que_mas_sube": "Con allegamiento externo",
+    "grupo_que_mas_baja": "Sin allegamiento externo",
+    "rango_medias": 0.06643412228614388
+   }
+  },
+  "interpretacion": {
+   "ten_viv": "Elevan la probabilidad predicha: Arrendada (+9,6); Cedida (+9,5); Poseedor/ocupante irregular, usufructo u otro (+9,2). La reducen: Propia (−10,7). Media de SHAP en puntos porcentuales de probabilidad cruda, respecto del valor base.",
+   "edad": "Elevan la probabilidad predicha: 0 a 14 años (+6,5); 15 a 29 años (+4,6); 30 a 44 años (+3,5). La reducen: 60 años o más (−15,7); 45 a 59 años (−10,6). Media de SHAP en puntos porcentuales de probabilidad cruda, respecto del valor base.",
+   "esc": "Elevan la probabilidad predicha: Menores de 15 años (escolaridad no aplica) (+5,4); 0 a 8 años (+3,5); 9 a 12 años (+3,1). La reducen: 17 años o más (−13,5); 13 a 16 años (−11,6). Media de SHAP en puntos porcentuales de probabilidad cruda, respecto del valor base.",
+   "allega_int": "Elevan la probabilidad predicha: Con allegamiento interno (+9,3). La reducen: Sin allegamiento interno (−5,6). Media de SHAP en puntos porcentuales de probabilidad cruda, respecto del valor base.",
+   "quintil_ingreso": "Elevan la probabilidad predicha: Quintil 1 (menor ingreso) (+2,3); Quintil 2 (+2,2); Quintil 3 (+1,9). La reducen: Quintil 5 (mayor ingreso) (−8,0); Quintil 4 (−0,5). Media de SHAP en puntos porcentuales de probabilidad cruda, respecto del valor base.",
+   "r1a": "Elevan la probabilidad predicha: Otro país (extranjeros) (+10,3); Chile y otro país (+1,8). La reducen: Chile (exclusivamente) (−2,0). Media de SHAP en puntos porcentuales de probabilidad cruda, respecto del valor base.",
+   "esc_no_aplica": "Elevan la probabilidad predicha: Menor de 15 años (+2,1). La reducen: 15 años o más (−1,0). Media de SHAP en puntos porcentuales de probabilidad cruda, respecto del valor base.",
+   "v1": "Elevan la probabilidad predicha: Otras categorías (menos de 30 personas cada una) (+2,2); Departamento en edificio sin ascensor (+1,7); Casa pareada por ambos lados (+0,9); Departamento en edificio con ascensor (+0,6). La reducen: Casa aislada (no pareada) (−2,0); Casa pareada por un lado (−0,5). Media de SHAP en puntos porcentuales de probabilidad cruda, respecto del valor base.",
+   "TIPO_VIVIENDA_PROP_4": "Elevan la probabilidad predicha: Cuartil 4: 1,5 % a 6,2 % (+0,7). La reducen: Cuartil 1: 0,0 % a 0,3 % (−1,9); Cuartil 2: 0,3 % a 0,6 % (−0,2); Cuartil 3: 0,6 % a 1,4 % (−0,1). Media de SHAP en puntos porcentuales de probabilidad cruda, respecto del valor base.",
+   "allega_ext": "Elevan la probabilidad predicha: Con allegamiento externo (+6,2). La reducen: Sin allegamiento externo (−0,4). Media de SHAP en puntos porcentuales de probabilidad cruda, respecto del valor base."
+  },
+  "perfiles": {
+   "alto": {
+    "titulo": "a) Perfil típico del 10 % de mayor riesgo predicho",
+    "criterio": "combinación más frecuente de tenencia, allegamiento, nacionalidad, tipo de vivienda y quintil en el decil de mayor probabilidad cruda; persona más cercana a la mediana de edad y escolaridad del grupo",
+    "valor_base": 0.5000178742726029,
+    "proba_cruda": 0.7614188289555274,
+    "contribuciones": [
+     {
+      "variable": "ten_viv",
+      "nombre": "Tenencia de la vivienda",
+      "valor": 2.0,
+      "valor_texto": "Arrendada",
+      "shap": 0.1014319889694314
+     },
+     {
+      "variable": "allega_int",
+      "nombre": "Allegamiento interno",
+      "valor": 0.0,
+      "valor_texto": "Sin allegamiento interno",
+      "shap": -0.025392156288671062
+     },
+     {
+      "variable": "allega_ext",
+      "nombre": "Allegamiento externo",
+      "valor": 0.0,
+      "valor_texto": "Sin allegamiento externo",
+      "shap": -0.002021851204982285
+     },
+     {
+      "variable": "quintil_ingreso",
+      "nombre": "Quintil de ingreso",
+      "valor": 1.0,
+      "valor_texto": "Quintil 1 (menor ingreso)",
+      "shap": 0.0291121105354979
+     },
+     {
+      "variable": "r1a",
+      "nombre": "Nacionalidad",
+      "valor": 1.0,
+      "valor_texto": "Chile (exclusivamente)",
+      "shap": -0.030082191194556244
+     },
+     {
+      "variable": "esc",
+      "nombre": "Años de escolaridad",
+      "valor": 0.0,
+      "valor_texto": "0 (no aplica)",
+      "shap": 0.05305027576640819
+     },
+     {
+      "variable": "esc_no_aplica",
+      "nombre": "Menor de 15 (escolaridad no aplica)",
+      "valor": 1.0,
+      "valor_texto": "sí",
+      "shap": 0.02939353992601257
+     },
+     {
+      "variable": "edad",
+      "nombre": "Edad",
+      "valor": 13.0,
+      "valor_texto": "13 años",
+      "shap": 0.06441135277590326
+     },
+     {
+      "variable": "v1",
+      "nombre": "Tipo de vivienda",
+      "valor": 3.0,
+      "valor_texto": "Casa pareada por ambos lados",
+      "shap": 0.005618856532027973
+     },
+     {
+      "variable": "v2",
+      "nombre": "Material de los muros",
+      "valor": 3.0,
+      "valor_texto": "Tabique forrado por ambas caras (madera, acero, lata u otro)",
+      "shap": 0.0009348124792101329
+     },
+     {
+      "variable": "censo",
+      "nombre": "Contexto comunal (Censo 2017, 58 variables)",
+      "valor": null,
+      "valor_texto": "valores de su comuna (no se muestran)",
+      "shap": 0.03494421638659172
+     }
+    ],
+    "suma_contribuciones": 0.26140095468287355,
+    "proba_calibrada_aprox": 0.20468431771894094
+   },
+   "medio": {
+    "titulo": "b) Perfil típico de riesgo intermedio (percentiles 40 a 60)",
+    "criterio": "misma regla en las personas entre los percentiles 40 y 60 de la probabilidad cruda",
+    "valor_base": 0.5000178742726029,
+    "proba_cruda": 0.38043543442159333,
+    "contribuciones": [
+     {
+      "variable": "ten_viv",
+      "nombre": "Tenencia de la vivienda",
+      "valor": 1.0,
+      "valor_texto": "Propia",
+      "shap": -0.13585526068822346
+     },
+     {
+      "variable": "allega_int",
+      "nombre": "Allegamiento interno",
+      "valor": 0.0,
+      "valor_texto": "Sin allegamiento interno",
+      "shap": -0.057167922675304295
+     },
+     {
+      "variable": "allega_ext",
+      "nombre": "Allegamiento externo",
+      "valor": 0.0,
+      "valor_texto": "Sin allegamiento externo",
+      "shap": -0.005079143515230886
+     },
+     {
+      "variable": "quintil_ingreso",
+      "nombre": "Quintil de ingreso",
+      "valor": 3.0,
+      "valor_texto": "Quintil 3",
+      "shap": 0.02201968262499713
+     },
+     {
+      "variable": "r1a",
+      "nombre": "Nacionalidad",
+      "valor": 1.0,
+      "valor_texto": "Chile (exclusivamente)",
+      "shap": -0.014245469812904353
+     },
+     {
+      "variable": "esc",
+      "nombre": "Años de escolaridad",
+      "valor": 12.0,
+      "valor_texto": "12 años",
+      "shap": 0.03502372484693428
+     },
+     {
+      "variable": "esc_no_aplica",
+      "nombre": "Menor de 15 (escolaridad no aplica)",
+      "valor": 0.0,
+      "valor_texto": "no",
+      "shap": -0.01157963794539824
+     },
+     {
+      "variable": "edad",
+      "nombre": "Edad",
+      "valor": 43.0,
+      "valor_texto": "43 años",
+      "shap": 0.05683629797551946
+     },
+     {
+      "variable": "v1",
+      "nombre": "Tipo de vivienda",
+      "valor": 2.0,
+      "valor_texto": "Casa pareada por un lado",
+      "shap": -0.014053152282416874
+     },
+     {
+      "variable": "v2",
+      "nombre": "Material de los muros",
+      "valor": 1.0,
+      "valor_texto": "Hormigón armado",
+      "shap": -0.0010115018490102112
+     },
+     {
+      "variable": "censo",
+      "nombre": "Contexto comunal (Censo 2017, 58 variables)",
+      "valor": null,
+      "valor_texto": "valores de su comuna (no se muestran)",
+      "shap": 0.005529943469987084
+     }
+    ],
+    "suma_contribuciones": -0.11958243985105037,
+    "proba_calibrada_aprox": 0.06666666666666667
+   }
+  },
+  "calibracion_local": "isotónica ajustada con el conjunto de validación de la misma partición (aproximada)",
+  "lectura_politica": "Entre las personas de la muestra, vivir en una vivienda arrendada se asocia con +9,6 puntos de probabilidad predicha y en una cedida con +9,5, frente a −10,7 en una propia; el allegamiento interno suma en promedio +9,3 puntos y su ausencia −5,6; los menores de 15 años reciben +6,5 puntos y las personas de 60 años o más −15,7; el quintil 1 de ingreso suma +2,3 y el quintil 5 −8,0; tener otra nacionalidad suma +10,3 puntos. Son asociaciones que el modelo usa para predecir, no efectos de intervenir cada variable: la tenencia, el allegamiento y la nacionalidad pueden actuar como indicadores de otras condiciones del hogar. Leídas así, orientan la focalización hacia hogares arrendatarios o cedidos, con allegamiento interno, con personas menores de 15 años y de menores ingresos, que es donde el modelo concentra el riesgo; la nacionalidad sirve para priorizar apoyo y no para excluir.",
+  "variables_dependencia": [
+   "ten_viv",
+   "edad",
+   "esc",
+   "allega_int"
+  ]
+ },
+ "figuras": {
+  "shap_beeswarm.png": {
+   "archivo": "reports/figures/shap_beeswarm.png",
+   "texto_minimo_pt": 8.5,
+   "ancho_latex": "\\textwidth"
+  },
+  "shap_dependencia.png": {
+   "archivo": "reports/figures/shap_dependencia.png",
+   "texto_minimo_pt": 8.5,
+   "ancho_latex": "\\textwidth"
+  },
+  "shap_local.png": {
+   "archivo": "reports/figures/shap_local.png",
+   "texto_minimo_pt": 8.5,
+   "ancho_latex": "\\textwidth"
+  },
+  "shap_dependencia_quintil_nacionalidad.png": {
+   "archivo": "reports/figures/shap_dependencia_quintil_nacionalidad.png",
+   "texto_minimo_pt": 8.5,
+   "ancho_latex": "\\textwidth"
+  }
+ },
+ "M5_sensibilidad_intervencional": {
+  "n": 1000,
+  "n_fondo": 100,
+  "fondo": "muestra aleatoria del entrenamiento (semilla 42)",
+  "segundos": 33,
+  "valor_base_intervencional": 0.37380606130593513,
+  "spearman_68_variables": 0.9929749541844837,
+  "top10_intervencional": [
+   "ten_viv",
+   "edad",
+   "allega_int",
+   "esc",
+   "quintil_ingreso",
+   "r1a",
+   "v1",
+   "TIPO_VIVIENDA_PROP_4",
+   "esc_no_aplica",
+   "allega_ext"
+  ],
+  "top10_ruta": [
+   "ten_viv",
+   "edad",
+   "esc",
+   "allega_int",
+   "quintil_ingreso",
+   "r1a",
+   "esc_no_aplica",
+   "v1",
+   "TIPO_VIVIENDA_PROP_4",
+   "allega_ext"
+  ],
+  "coinciden_top10": 10,
+  "importancia_casen_intervencional": {
+   "ten_viv": 0.08500321802164865,
+   "allega_int": 0.06515468294919444,
+   "allega_ext": 0.004960513801958849,
+   "quintil_ingreso": 0.031015179961459086,
+   "r1a": 0.018428919296967577,
+   "esc": 0.06090148911687121,
+   "esc_no_aplica": 0.00772362690578874,
+   "edad": 0.0830136616354677,
+   "v1": 0.01183450973293513,
+   "v2": 0.001187014480400924
+  },
+  "importancia_casen_ruta": {
+   "ten_viv": 0.10228965860280129,
+   "allega_int": 0.06584887873681693,
+   "allega_ext": 0.006172136102652405,
+   "quintil_ingreso": 0.02971353084545346,
+   "r1a": 0.02774446384466526,
+   "esc": 0.06698598270128393,
+   "esc_no_aplica": 0.012342509853545892,
+   "edad": 0.08371716697536338,
+   "v1": 0.011455037488084293,
+   "v2": 0.0009925106760587876
+  },
+  "censo_total_intervencional": 0.06026026974313412,
+  "censo_total_ruta": 0.05542607980196537,
+  "direccion": {
+   "ten_viv": {
+    "mismo_signo_por_categoria": true,
+    "intervencional": {
+     "1": -0.07568782163589494,
+     "2": 0.09845310192742301,
+     "3": 0.09208143876516672,
+     "4": 0.09097582639661897
+    },
+    "ruta": {
+     "1": -0.10685500360970615,
+     "2": 0.09832456099312009,
+     "3": 0.09487690199504925,
+     "4": 0.0919942977933262
+    }
+   },
+   "allega_int": {
+    "mismo_signo_por_categoria": true,
+    "intervencional": {
+     "0": -0.050065621880519856,
+     "1": 0.10994284834351437
+    },
+    "ruta": {
+     "0": -0.05672246401521412,
+     "1": 0.09293839545014597
+    }
+   },
+   "r1a": {
+    "mismo_signo_por_categoria": true,
+    "intervencional": {
+     "1": -0.010988560623068135,
+     "2": 0.01995907355270689,
+     "3": 0.09693916038724307
+    },
+    "ruta": {
+     "1": -0.0207287856080831,
+     "2": 0.02022538240975693,
+     "3": 0.10335501248522524
+    }
+   },
+   "quintil_ingreso": {
+    "mismo_signo_por_categoria": false,
+    "intervencional": {
+     "1": 0.031379737648173374,
+     "2": 0.028759311446758452,
+     "3": 0.025504366166743578,
+     "4": 0.0009793285182306203,
+     "5": -0.0660941442544724
+    },
+    "ruta": {
+     "1": 0.022565713390621987,
+     "2": 0.022265146074063404,
+     "3": 0.018886917110728672,
+     "4": -0.005016400163212148,
+     "5": -0.07905154023833925
+    }
+   }
+  }
+ },
+ "D15": {
+  "muestra_comun": "las 3.000 personas de la etapa shap (semilla 42, prueba de la partición aleatoria por hogar)",
+  "por_modelo": [
+   {
+    "modelo": "cv1",
+    "n_entrenamiento": 97241,
+    "auc_fold": 0.8092232637658179,
+    "auc_fold_corrida": 0.8092232637658179,
+    "muestra_comun_en_entrenamiento": 2382,
+    "spearman_comun_vs_propia": 0.99931284596297,
+    "top10_comun": [
+     "ten_viv",
+     "edad",
+     "esc",
+     "allega_int",
+     "quintil_ingreso",
+     "r1a",
+     "esc_no_aplica",
+     "v1",
+     "allega_ext",
+     "TIPO_VIVIENDA_PROP_4"
+    ]
+   },
+   {
+    "modelo": "cv2",
+    "n_entrenamiento": 97260,
+    "auc_fold": 0.7988247118280064,
+    "auc_fold_corrida": 0.7988247118280064,
+    "muestra_comun_en_entrenamiento": 2422,
+    "spearman_comun_vs_propia": 0.9983582773365911,
+    "top10_comun": [
+     "ten_viv",
+     "edad",
+     "esc",
+     "allega_int",
+     "quintil_ingreso",
+     "r1a",
+     "esc_no_aplica",
+     "TIPO_VIVIENDA_PROP_4",
+     "MAT_PISO_PROP_1",
+     "v1"
+    ]
+   },
+   {
+    "modelo": "cv3",
+    "n_entrenamiento": 97144,
+    "auc_fold": 0.7932945025491727,
+    "auc_fold_corrida": 0.7932945025491727,
+    "muestra_comun_en_entrenamiento": 2412,
+    "spearman_comun_vs_propia": 0.9995799442471455,
+    "top10_comun": [
+     "ten_viv",
+     "edad",
+     "allega_int",
+     "esc",
+     "quintil_ingreso",
+     "r1a",
+     "esc_no_aplica",
+     "MAT_PISO_PROP_1",
+     "v1",
+     "allega_ext"
+    ]
+   },
+   {
+    "modelo": "cv4",
+    "n_entrenamiento": 97117,
+    "auc_fold": 0.8072333028679561,
+    "auc_fold_corrida": 0.8072333028679561,
+    "muestra_comun_en_entrenamiento": 2394,
+    "spearman_comun_vs_propia": 0.9995418448381184,
+    "top10_comun": [
+     "ten_viv",
+     "edad",
+     "allega_int",
+     "esc",
+     "r1a",
+     "quintil_ingreso",
+     "TIPO_VIVIENDA_PROP_4",
+     "esc_no_aplica",
+     "v1",
+     "allega_ext"
+    ]
+   },
+   {
+    "modelo": "cv5",
+    "n_entrenamiento": 97330,
+    "auc_fold": 0.8093932660803145,
+    "auc_fold_corrida": 0.8093932660803145,
+    "muestra_comun_en_entrenamiento": 2390,
+    "spearman_comun_vs_propia": 0.999274587660354,
+    "top10_comun": [
+     "ten_viv",
+     "edad",
+     "esc",
+     "allega_int",
+     "r1a",
+     "quintil_ingreso",
+     "esc_no_aplica",
+     "TIPO_VIVIENDA_PROP_4",
+     "allega_ext",
+     "v1"
+    ]
+   }
+  ],
+  "importancia_comun": {
+   "cv1": {
+    "ten_viv": 0.09626669567851341,
+    "edad": 0.08327986152730328,
+    "esc": 0.06728332102775891,
+    "allega_int": 0.06137434956788527,
+    "quintil_ingreso": 0.029721231797260533,
+    "r1a": 0.02704846675126542,
+    "esc_no_aplica": 0.012864912017553635,
+    "v1": 0.00774512666037593,
+    "allega_ext": 0.006971137217164799,
+    "TIPO_VIVIENDA_PROP_4": 0.005809857455921394,
+    "N_PERSONAS_MEDIA": 0.004175129460822637,
+    "MAT_PISO_PROP_1": 0.0033241238156292586,
+    "MAT_PISO_PROP_2": 0.003166606887867055,
+    "MAT_PAREDES_PROP_6": 0.003128545614685,
+    "MAT_PISO_PROP_3": 0.0027888166937229974,
+    "MAT_PISO_PROP_5": 0.002541924593271672,
+    "MAT_PAREDES_PROP_5": 0.0021988093415929925,
+    "MAT_PAREDES_PROP_4": 0.002095747945206611,
+    "MAT_PAREDES_PROP_1": 0.0020885670044280998,
+    "MAT_PISO_PROP_4": 0.002016215158199999,
+    "MAT_TECHO_PROP_3": 0.002002137991108619,
+    "MAT_TECHO_PROP_4": 0.0019761313216233147,
+    "N_DORMITORIOS_MEDIA": 0.0019281827985103517,
+    "TIPO_VIVIENDA_PROP_3": 0.0017988656829296863,
+    "MAT_TECHO_PROP_6": 0.0016677464571643876,
+    "v2": 0.0016341185434813133,
+    "MAT_PAREDES_PROP_3": 0.001048021462885025,
+    "TIPO_VIVIENDA_PROP_8": 0.0010127744687998784,
+    "N_VIVIENDAS": 0.0009529734965859413,
+    "N_HOGARES_STD": 0.0008862871451374249,
+    "ORIGEN_AGUA_PROP_3": 0.0008534205957459235,
+    "MAT_TECHO_PROP_1": 0.0008174013653729126,
+    "OCUPACION_VIVIENDA_PROP_3": 0.0007973087454437442,
+    "N_HOGARES_MEDIA": 0.0006666148000314992,
+    "MAT_TECHO_PROP_5": 0.0006561709037133587,
+    "OCUPACION_VIVIENDA_PROP_4": 0.0005441020543132615,
+    "TIPO_VIVIENDA_PROP_7": 0.0005332128495926573,
+    "TIPO_VIVIENDA_PROP_10": 0.0005271570068462229,
+    "MAT_TECHO_PROP_2": 0.0005077810563614595,
+    "TIPO_VIVIENDA_PROP_1": 0.0004278563487389457,
+    "ORIGEN_AGUA_PROP_1": 0.00038155624074678857,
+    "ORIGEN_AGUA_PROP_4": 0.0003729516730546114,
+    "ORIGEN_AGUA_PROP_2": 0.00034343630882680644,
+    "TIPO_VIVIENDA_PROP_6": 0.00034334653764943074,
+    "TIPO_VIVIENDA_PROP_5": 0.00029368212788277373,
+    "N_PERSONAS_STD": 0.00027291224357460525,
+    "OCUPACION_VIVIENDA_PROP_1": 0.00023604679959892476,
+    "MAT_PAREDES_PROP_7": 0.00022420687796326826,
+    "N_DORMITORIOS_STD": 0.00022358066348810256,
+    "TIPO_VIVIENDA_PROP_2": 0.00021186579062001002,
+    "OCUPACION_VIVIENDA_PROP_2": 0.0001888545837806344,
+    "MAT_PAREDES_PROP_2": 0.00015360155923906785,
+    "TIPO_VIVIENDA_PROP_9": 0.00011484027180567845,
+    "N_PERSONAS_P90": 0.00010660729945431268,
+    "N_DORMITORIOS_P75": 7.982310338559247e-05,
+    "N_PERSONAS_P75": 6.729857936847689e-05,
+    "N_DORMITORIOS_P90": 6.548937251256276e-05,
+    "N_DORMITORIOS_P25": 5.708514133344546e-05,
+    "N_DORMITORIOS_MEDIANA": 1.9092598497504146e-05,
+    "N_PERSONAS_MEDIANA": 1.5221898802232389e-05,
+    "N_PERSONAS_P25": 9.064605769150092e-06,
+    "N_DORMITORIOS_P10": 8.747149546030984e-06,
+    "N_HOGARES_P10": 7.2199534918773375e-06,
+    "N_PERSONAS_P10": 5.175525409096241e-06,
+    "N_HOGARES_P25": 1.887317491109927e-06,
+    "N_HOGARES_P75": 0.0,
+    "N_HOGARES_MEDIANA": 0.0,
+    "N_HOGARES_P90": 0.0
+   },
+   "cv2": {
+    "ten_viv": 0.100457513104073,
+    "edad": 0.08020929315044678,
+    "esc": 0.07417765191076414,
+    "allega_int": 0.06561690552758868,
+    "quintil_ingreso": 0.02958134916092275,
+    "r1a": 0.027734200208867313,
+    "esc_no_aplica": 0.012049242388002748,
+    "TIPO_VIVIENDA_PROP_4": 0.008746737152616452,
+    "MAT_PISO_PROP_1": 0.008256103428950261,
+    "v1": 0.006812646753902675,
+    "allega_ext": 0.006110422176758903,
+    "v2": 0.002757782228616894,
+    "MAT_PISO_PROP_3": 0.002671943804450826,
+    "MAT_PAREDES_PROP_6": 0.0022574936203016726,
+    "TIPO_VIVIENDA_PROP_3": 0.0016182402873116996,
+    "MAT_PAREDES_PROP_5": 0.0015841811314280688,
+    "MAT_PISO_PROP_5": 0.001572973711850114,
+    "MAT_PISO_PROP_2": 0.0013050528191389796,
+    "MAT_PAREDES_PROP_4": 0.0012840320932407715,
+    "MAT_TECHO_PROP_1": 0.0012257009605855232,
+    "ORIGEN_AGUA_PROP_3": 0.0012088531170699145,
+    "MAT_TECHO_PROP_6": 0.0010945634602481883,
+    "MAT_TECHO_PROP_3": 0.0010764675552504665,
+    "MAT_PISO_PROP_4": 0.0010671408387708558,
+    "N_PERSONAS_MEDIA": 0.0010162709634246962,
+    "N_DORMITORIOS_MEDIA": 0.0010026376031015668,
+    "OCUPACION_VIVIENDA_PROP_3": 0.0008265400122620954,
+    "MAT_TECHO_PROP_4": 0.0008205965173473938,
+    "TIPO_VIVIENDA_PROP_7": 0.0008094834416173889,
+    "MAT_PAREDES_PROP_3": 0.0007912730650849297,
+    "ORIGEN_AGUA_PROP_1": 0.0007138277323177096,
+    "MAT_TECHO_PROP_5": 0.0006857549753352199,
+    "N_PERSONAS_STD": 0.0006782138140598153,
+    "N_VIVIENDAS": 0.0006583068363642557,
+    "ORIGEN_AGUA_PROP_2": 0.0005850177263410863,
+    "N_DORMITORIOS_STD": 0.0005612752750778684,
+    "N_HOGARES_MEDIA": 0.0005345933970208,
+    "MAT_PAREDES_PROP_7": 0.0005272694558226348,
+    "MAT_TECHO_PROP_2": 0.0005259854379771096,
+    "ORIGEN_AGUA_PROP_4": 0.0005060204737810925,
+    "TIPO_VIVIENDA_PROP_8": 0.00043604795664274376,
+    "MAT_PAREDES_PROP_1": 0.00042784538521433335,
+    "OCUPACION_VIVIENDA_PROP_4": 0.0004179838055592152,
+    "TIPO_VIVIENDA_PROP_10": 0.00035507320043514143,
+    "N_HOGARES_STD": 0.0003198197592896951,
+    "TIPO_VIVIENDA_PROP_1": 0.00027063471115970985,
+    "TIPO_VIVIENDA_PROP_5": 0.0002609146411342505,
+    "OCUPACION_VIVIENDA_PROP_2": 0.0002336631235563715,
+    "MAT_PAREDES_PROP_2": 0.0002236858678083546,
+    "N_PERSONAS_P75": 0.00019943611488709367,
+    "TIPO_VIVIENDA_PROP_6": 0.00018137030189994854,
+    "N_PERSONAS_P90": 0.00016014384560957478,
+    "TIPO_VIVIENDA_PROP_2": 0.00015729705624109542,
+    "N_DORMITORIOS_P25": 0.0001533254742236524,
+    "OCUPACION_VIVIENDA_PROP_1": 0.0001291268981317853,
+    "TIPO_VIVIENDA_PROP_9": 4.288402871609128e-05,
+    "N_DORMITORIOS_P90": 2.679378359272333e-05,
+    "N_DORMITORIOS_P75": 2.640234312062629e-05,
+    "N_HOGARES_P10": 9.558879271046815e-06,
+    "N_DORMITORIOS_MEDIANA": 8.135452768388688e-06,
+    "N_PERSONAS_P25": 8.063264385066036e-06,
+    "N_DORMITORIOS_P10": 2.9181695452611795e-06,
+    "N_PERSONAS_MEDIANA": 2.0158335278973886e-06,
+    "N_PERSONAS_P10": 7.593676183312206e-07,
+    "N_HOGARES_P75": 0.0,
+    "N_HOGARES_P25": 0.0,
+    "N_HOGARES_P90": 0.0,
+    "N_HOGARES_MEDIANA": 0.0
+   },
+   "cv3": {
+    "ten_viv": 0.1017650413616239,
+    "edad": 0.080637799828323,
+    "allega_int": 0.06730653015521754,
+    "esc": 0.06637401636404663,
+    "quintil_ingreso": 0.032549204030096146,
+    "r1a": 0.027979320907396143,
+    "esc_no_aplica": 0.012213985083879844,
+    "MAT_PISO_PROP_1": 0.010808578275681829,
+    "v1": 0.0066114901426841425,
+    "allega_ext": 0.005496851658628,
+    "MAT_PISO_PROP_3": 0.0054604284109162834,
+    "TIPO_VIVIENDA_PROP_4": 0.004604357829663987,
+    "MAT_PISO_PROP_5": 0.0029561293609446106,
+    "v2": 0.002501040563984393,
+    "MAT_PAREDES_PROP_4": 0.0018353397065059784,
+    "MAT_PAREDES_PROP_6": 0.0017205464144951336,
+    "MAT_PISO_PROP_2": 0.0016466860997013837,
+    "MAT_TECHO_PROP_3": 0.0015604084307291445,
+    "N_PERSONAS_MEDIA": 0.0015533169690386374,
+    "MAT_PISO_PROP_4": 0.0013772710717651767,
+    "MAT_TECHO_PROP_6": 0.001338169692918379,
+    "ORIGEN_AGUA_PROP_3": 0.0012887129087472326,
+    "N_DORMITORIOS_MEDIA": 0.0011607428247103872,
+    "MAT_PAREDES_PROP_1": 0.0011392468829452096,
+    "MAT_PAREDES_PROP_3": 0.001102698843905192,
+    "TIPO_VIVIENDA_PROP_3": 0.0009821460739180437,
+    "MAT_TECHO_PROP_4": 0.0009448139471471994,
+    "MAT_PAREDES_PROP_5": 0.000922199882528865,
+    "N_VIVIENDAS": 0.0007747220388733956,
+    "OCUPACION_VIVIENDA_PROP_4": 0.0007462790794435212,
+    "MAT_TECHO_PROP_1": 0.0006879923821205892,
+    "TIPO_VIVIENDA_PROP_7": 0.0006259242052290522,
+    "MAT_TECHO_PROP_5": 0.000549588055560888,
+    "OCUPACION_VIVIENDA_PROP_3": 0.0005348689760134009,
+    "MAT_TECHO_PROP_2": 0.0005309753370358945,
+    "ORIGEN_AGUA_PROP_1": 0.00048072164607834743,
+    "TIPO_VIVIENDA_PROP_8": 0.0004648419050059448,
+    "N_HOGARES_STD": 0.0004442843313325255,
+    "N_PERSONAS_STD": 0.0004170927015913796,
+    "TIPO_VIVIENDA_PROP_1": 0.00041319528889531906,
+    "N_DORMITORIOS_STD": 0.0003954211217477081,
+    "TIPO_VIVIENDA_PROP_10": 0.0003778714247386299,
+    "MAT_PAREDES_PROP_2": 0.0003716336263818938,
+    "ORIGEN_AGUA_PROP_2": 0.00036239943771668577,
+    "OCUPACION_VIVIENDA_PROP_2": 0.00034846459094332904,
+    "TIPO_VIVIENDA_PROP_6": 0.00034314694213926196,
+    "N_HOGARES_MEDIA": 0.000312300425191632,
+    "MAT_PAREDES_PROP_7": 0.0002493332020775433,
+    "TIPO_VIVIENDA_PROP_5": 0.00024439303303076256,
+    "OCUPACION_VIVIENDA_PROP_1": 0.0002375220627504195,
+    "ORIGEN_AGUA_PROP_4": 0.0002014589532065087,
+    "TIPO_VIVIENDA_PROP_2": 0.00018089066742557058,
+    "N_DORMITORIOS_P25": 0.00015712399399567525,
+    "N_DORMITORIOS_P90": 0.00012170667606993688,
+    "TIPO_VIVIENDA_PROP_9": 9.701597054491929e-05,
+    "N_PERSONAS_P90": 6.499126035232946e-05,
+    "N_PERSONAS_MEDIANA": 5.9001514737127237e-05,
+    "N_PERSONAS_P75": 4.5652168353006275e-05,
+    "N_DORMITORIOS_P75": 3.3536861987398295e-05,
+    "N_DORMITORIOS_MEDIANA": 2.6934192965383025e-05,
+    "N_HOGARES_P10": 1.8576768100003407e-05,
+    "N_PERSONAS_P25": 1.6838251531406215e-05,
+    "N_PERSONAS_P10": 6.321440797819623e-06,
+    "N_HOGARES_P75": 0.0,
+    "N_DORMITORIOS_P10": 0.0,
+    "N_HOGARES_P25": 0.0,
+    "N_HOGARES_P90": 0.0,
+    "N_HOGARES_MEDIANA": 0.0
+   },
+   "cv4": {
+    "ten_viv": 0.10007772537405792,
+    "edad": 0.07858558242249525,
+    "allega_int": 0.067029376135136,
+    "esc": 0.06656007558346512,
+    "r1a": 0.027556285610472155,
+    "quintil_ingreso": 0.025335140497510962,
+    "TIPO_VIVIENDA_PROP_4": 0.01602749204861084,
+    "esc_no_aplica": 0.014586309161995877,
+    "v1": 0.007897549005558648,
+    "allega_ext": 0.006559298300748503,
+    "MAT_PISO_PROP_3": 0.003055087089119035,
+    "ORIGEN_AGUA_PROP_3": 0.0030201753028760536,
+    "TIPO_VIVIENDA_PROP_3": 0.0024684156115724245,
+    "MAT_PISO_PROP_1": 0.002437740662688039,
+    "MAT_PAREDES_PROP_6": 0.0023993292475913155,
+    "MAT_TECHO_PROP_4": 0.001760191872626209,
+    "MAT_TECHO_PROP_6": 0.0016654413305488976,
+    "TIPO_VIVIENDA_PROP_7": 0.001570016019219522,
+    "MAT_PISO_PROP_2": 0.001485954156909122,
+    "MAT_TECHO_PROP_3": 0.001440671986150244,
+    "MAT_PISO_PROP_5": 0.001367184656518154,
+    "v2": 0.0013346015142832884,
+    "MAT_PAREDES_PROP_4": 0.0012822918080387872,
+    "N_DORMITORIOS_MEDIA": 0.0011974542279220898,
+    "MAT_PISO_PROP_4": 0.0011967138175095458,
+    "MAT_PAREDES_PROP_3": 0.001029514524601173,
+    "N_PERSONAS_MEDIA": 0.0009745619627936814,
+    "MAT_TECHO_PROP_1": 0.0008911768149853938,
+    "N_HOGARES_MEDIA": 0.0008747812869478186,
+    "MAT_PAREDES_PROP_7": 0.0008049972332994932,
+    "MAT_PAREDES_PROP_1": 0.0007049598322296573,
+    "MAT_TECHO_PROP_2": 0.0006352858432322865,
+    "OCUPACION_VIVIENDA_PROP_3": 0.0006318615150497069,
+    "MAT_PAREDES_PROP_5": 0.0006297939172029466,
+    "N_VIVIENDAS": 0.0006126437800256348,
+    "ORIGEN_AGUA_PROP_4": 0.0005503408225415273,
+    "MAT_TECHO_PROP_5": 0.000529344322183264,
+    "ORIGEN_AGUA_PROP_1": 0.00043663750533174306,
+    "N_DORMITORIOS_STD": 0.00042054443178529563,
+    "OCUPACION_VIVIENDA_PROP_4": 0.00036250304118914196,
+    "TIPO_VIVIENDA_PROP_10": 0.0003586807935877189,
+    "TIPO_VIVIENDA_PROP_6": 0.00034715939871030586,
+    "TIPO_VIVIENDA_PROP_5": 0.000346511317287691,
+    "N_PERSONAS_STD": 0.0003250059879910612,
+    "MAT_PAREDES_PROP_2": 0.00031389952557955527,
+    "TIPO_VIVIENDA_PROP_1": 0.00030966137798715674,
+    "N_HOGARES_STD": 0.00027610303545019837,
+    "OCUPACION_VIVIENDA_PROP_2": 0.0002352413740527108,
+    "TIPO_VIVIENDA_PROP_8": 0.0002217339079187843,
+    "ORIGEN_AGUA_PROP_2": 0.00019292895463634267,
+    "OCUPACION_VIVIENDA_PROP_1": 0.00017887037985274025,
+    "TIPO_VIVIENDA_PROP_2": 0.00015609732290579995,
+    "N_DORMITORIOS_P25": 0.0001454207622989599,
+    "TIPO_VIVIENDA_PROP_9": 7.083058044066873e-05,
+    "N_DORMITORIOS_P75": 5.745323996787284e-05,
+    "N_PERSONAS_P90": 4.9916175655947125e-05,
+    "N_PERSONAS_MEDIANA": 2.5121241400906493e-05,
+    "N_DORMITORIOS_P90": 2.4930437886587033e-05,
+    "N_PERSONAS_P75": 2.2388419826738003e-05,
+    "N_DORMITORIOS_MEDIANA": 1.900964743760565e-05,
+    "N_PERSONAS_P25": 1.2036795336754939e-05,
+    "N_HOGARES_P10": 4.885382875006939e-06,
+    "N_PERSONAS_P10": 1.6340949763377986e-06,
+    "N_DORMITORIOS_P10": 9.454911270696115e-07,
+    "N_HOGARES_P75": 0.0,
+    "N_HOGARES_P25": 0.0,
+    "N_HOGARES_P90": 0.0,
+    "N_HOGARES_MEDIANA": 0.0
+   },
+   "cv5": {
+    "ten_viv": 0.10028576261706897,
+    "edad": 0.08243520832117238,
+    "esc": 0.07190970647978363,
+    "allega_int": 0.06101590661225852,
+    "r1a": 0.027145159286191718,
+    "quintil_ingreso": 0.02501438696033997,
+    "esc_no_aplica": 0.013622082450303564,
+    "TIPO_VIVIENDA_PROP_4": 0.006969449111998247,
+    "allega_ext": 0.006486118502556523,
+    "v1": 0.006475189339496816,
+    "MAT_PISO_PROP_1": 0.0044620710894895015,
+    "MAT_PISO_PROP_3": 0.0043069852720664225,
+    "MAT_PAREDES_PROP_6": 0.0036895885178473975,
+    "MAT_PISO_PROP_2": 0.0029880452616198767,
+    "MAT_PISO_PROP_4": 0.0028758494778506694,
+    "MAT_PAREDES_PROP_4": 0.002854681242128309,
+    "MAT_PISO_PROP_5": 0.0026844862752557473,
+    "TIPO_VIVIENDA_PROP_3": 0.0026595991150125554,
+    "MAT_TECHO_PROP_4": 0.0022640469674853683,
+    "MAT_TECHO_PROP_6": 0.0019285927104459929,
+    "N_PERSONAS_MEDIA": 0.0016183790050931038,
+    "MAT_TECHO_PROP_3": 0.0015985871856363477,
+    "MAT_PAREDES_PROP_3": 0.0015390597853813688,
+    "ORIGEN_AGUA_PROP_3": 0.0013711556974427095,
+    "MAT_TECHO_PROP_1": 0.00122735662540966,
+    "N_DORMITORIOS_MEDIA": 0.0011705595734647293,
+    "v2": 0.0010978422453392694,
+    "MAT_PAREDES_PROP_1": 0.000981329127630212,
+    "MAT_TECHO_PROP_5": 0.0007451527280331926,
+    "MAT_PAREDES_PROP_5": 0.000603148598245463,
+    "OCUPACION_VIVIENDA_PROP_3": 0.0005461588693738409,
+    "TIPO_VIVIENDA_PROP_7": 0.0005458211832638009,
+    "N_HOGARES_MEDIA": 0.0005344011214283151,
+    "N_VIVIENDAS": 0.00043516149274692637,
+    "ORIGEN_AGUA_PROP_4": 0.00039185645109478267,
+    "N_DORMITORIOS_STD": 0.0003900431904755022,
+    "ORIGEN_AGUA_PROP_1": 0.00037309674218324786,
+    "TIPO_VIVIENDA_PROP_1": 0.00036951394238796917,
+    "MAT_TECHO_PROP_2": 0.0003694760866544543,
+    "N_PERSONAS_STD": 0.0003656148844605945,
+    "OCUPACION_VIVIENDA_PROP_2": 0.0003628927326598499,
+    "ORIGEN_AGUA_PROP_2": 0.0003510294159474562,
+    "MAT_PAREDES_PROP_2": 0.00034066102037720353,
+    "TIPO_VIVIENDA_PROP_5": 0.00032378480543385435,
+    "OCUPACION_VIVIENDA_PROP_1": 0.00030640249007844375,
+    "TIPO_VIVIENDA_PROP_10": 0.0002982367676502694,
+    "N_HOGARES_STD": 0.0002876359887596746,
+    "OCUPACION_VIVIENDA_PROP_4": 0.00024214854836431432,
+    "TIPO_VIVIENDA_PROP_8": 0.00022411222501727136,
+    "TIPO_VIVIENDA_PROP_2": 0.0002136756681395729,
+    "N_DORMITORIOS_P25": 0.00020803981163155456,
+    "TIPO_VIVIENDA_PROP_6": 0.00019594535872768853,
+    "MAT_PAREDES_PROP_7": 0.0001792682319683777,
+    "TIPO_VIVIENDA_PROP_9": 9.704719426110351e-05,
+    "N_DORMITORIOS_MEDIANA": 7.683478711557141e-05,
+    "N_PERSONAS_P90": 5.2496537051099494e-05,
+    "N_DORMITORIOS_P90": 4.373353905031343e-05,
+    "N_DORMITORIOS_P75": 2.7262763230079364e-05,
+    "N_DORMITORIOS_P10": 2.4729650588195814e-05,
+    "N_PERSONAS_P75": 2.315276194128832e-05,
+    "N_HOGARES_P10": 1.2017666118084196e-05,
+    "N_PERSONAS_P25": 1.1122641909678328e-05,
+    "N_PERSONAS_P10": 1.0089166301738178e-05,
+    "N_PERSONAS_MEDIANA": 3.446220215067212e-06,
+    "N_HOGARES_P75": 0.0,
+    "N_HOGARES_P25": 0.0,
+    "N_HOGARES_P90": 0.0,
+    "N_HOGARES_MEDIANA": 0.0
+   }
+  },
+  "variables_68": {
+   "spearman_pares": {
+    "cv1 vs cv2": 0.9447763773675819,
+    "cv1 vs cv3": 0.972280565727982,
+    "cv1 vs cv4": 0.9353465569768359,
+    "cv1 vs cv5": 0.956000536051304,
+    "cv2 vs cv3": 0.9617594881444729,
+    "cv2 vs cv4": 0.9594150885766646,
+    "cv2 vs cv5": 0.9637675626145388,
+    "cv3 vs cv4": 0.9517936621000983,
+    "cv3 vs cv5": 0.9642032156036299,
+    "cv4 vs cv5": 0.9633094074526573
+   },
+   "spearman_pares_min": 0.9353465569768359,
+   "spearman_pares_media": 0.9572652460615766,
+   "spearman_vs_referencia": {
+    "cv1": 0.9483650539535339,
+    "cv2": 0.9467394624312767,
+    "cv3": 0.9478607882205174,
+    "cv4": 0.9449068417837507,
+    "cv5": 0.9407070861331704
+   },
+   "spearman_vs_referencia_min": 0.9407070861331704,
+   "top5": {
+    "cv1": [
+     "ten_viv",
+     "edad",
+     "esc",
+     "allega_int",
+     "quintil_ingreso"
+    ],
+    "cv2": [
+     "ten_viv",
+     "edad",
+     "esc",
+     "allega_int",
+     "quintil_ingreso"
+    ],
+    "cv3": [
+     "ten_viv",
+     "edad",
+     "allega_int",
+     "esc",
+     "quintil_ingreso"
+    ],
+    "cv4": [
+     "ten_viv",
+     "edad",
+     "allega_int",
+     "esc",
+     "r1a"
+    ],
+    "cv5": [
+     "ten_viv",
+     "edad",
+     "esc",
+     "allega_int",
+     "r1a"
+    ],
+    "final": [
+     "ten_viv",
+     "edad",
+     "esc",
+     "allega_int",
+     "quintil_ingreso"
+    ]
+   },
+   "top5_mismo_conjunto": false,
+   "top5_mismo_orden": false
+  },
+  "variables_68_top10": {
+   "spearman_pares": {
+    "cv1 vs cv2": 0.9447763773675819,
+    "cv1 vs cv3": 0.972280565727982,
+    "cv1 vs cv4": 0.9353465569768359,
+    "cv1 vs cv5": 0.956000536051304,
+    "cv2 vs cv3": 0.9617594881444729,
+    "cv2 vs cv4": 0.9594150885766646,
+    "cv2 vs cv5": 0.9637675626145388,
+    "cv3 vs cv4": 0.9517936621000983,
+    "cv3 vs cv5": 0.9642032156036299,
+    "cv4 vs cv5": 0.9633094074526573
+   },
+   "spearman_pares_min": 0.9353465569768359,
+   "spearman_pares_media": 0.9572652460615766,
+   "spearman_vs_referencia": {
+    "cv1": 0.9483650539535339,
+    "cv2": 0.9467394624312767,
+    "cv3": 0.9478607882205174,
+    "cv4": 0.9449068417837507,
+    "cv5": 0.9407070861331704
+   },
+   "spearman_vs_referencia_min": 0.9407070861331704,
+   "top10": {
+    "cv1": [
+     "ten_viv",
+     "edad",
+     "esc",
+     "allega_int",
+     "quintil_ingreso",
+     "r1a",
+     "esc_no_aplica",
+     "v1",
+     "allega_ext",
+     "TIPO_VIVIENDA_PROP_4"
+    ],
+    "cv2": [
+     "ten_viv",
+     "edad",
+     "esc",
+     "allega_int",
+     "quintil_ingreso",
+     "r1a",
+     "esc_no_aplica",
+     "TIPO_VIVIENDA_PROP_4",
+     "MAT_PISO_PROP_1",
+     "v1"
+    ],
+    "cv3": [
+     "ten_viv",
+     "edad",
+     "allega_int",
+     "esc",
+     "quintil_ingreso",
+     "r1a",
+     "esc_no_aplica",
+     "MAT_PISO_PROP_1",
+     "v1",
+     "allega_ext"
+    ],
+    "cv4": [
+     "ten_viv",
+     "edad",
+     "allega_int",
+     "esc",
+     "r1a",
+     "quintil_ingreso",
+     "TIPO_VIVIENDA_PROP_4",
+     "esc_no_aplica",
+     "v1",
+     "allega_ext"
+    ],
+    "cv5": [
+     "ten_viv",
+     "edad",
+     "esc",
+     "allega_int",
+     "r1a",
+     "quintil_ingreso",
+     "esc_no_aplica",
+     "TIPO_VIVIENDA_PROP_4",
+     "allega_ext",
+     "v1"
+    ],
+    "final": [
+     "ten_viv",
+     "edad",
+     "esc",
+     "allega_int",
+     "quintil_ingreso",
+     "r1a",
+     "esc_no_aplica",
+     "v1",
+     "TIPO_VIVIENDA_PROP_4",
+     "allega_ext"
+    ]
+   },
+   "top10_mismo_conjunto": false,
+   "top10_mismo_orden": false
+  },
+  "grupos_11": {
+   "spearman_pares": {
+    "cv1 vs cv2": 1.0,
+    "cv1 vs cv3": 0.990909090909091,
+    "cv1 vs cv4": 0.9818181818181818,
+    "cv1 vs cv5": 0.9818181818181818,
+    "cv2 vs cv3": 0.990909090909091,
+    "cv2 vs cv4": 0.9818181818181818,
+    "cv2 vs cv5": 0.9818181818181818,
+    "cv3 vs cv4": 0.990909090909091,
+    "cv3 vs cv5": 0.9727272727272728,
+    "cv4 vs cv5": 0.9818181818181818
+   },
+   "spearman_pares_min": 0.9727272727272728,
+   "spearman_pares_media": 0.9854545454545456,
+   "spearman_vs_referencia": {
+    "cv1": 1.0,
+    "cv2": 1.0,
+    "cv3": 0.990909090909091,
+    "cv4": 0.9818181818181818,
+    "cv5": 0.9818181818181818
+   },
+   "spearman_vs_referencia_min": 0.9818181818181818,
+   "top5": {
+    "cv1": [
+     "ten_viv",
+     "edad",
+     "esc",
+     "allega_int",
+     "censo"
+    ],
+    "cv2": [
+     "ten_viv",
+     "edad",
+     "esc",
+     "allega_int",
+     "censo"
+    ],
+    "cv3": [
+     "ten_viv",
+     "edad",
+     "allega_int",
+     "esc",
+     "censo"
+    ],
+    "cv4": [
+     "ten_viv",
+     "edad",
+     "allega_int",
+     "esc",
+     "censo"
+    ],
+    "cv5": [
+     "ten_viv",
+     "edad",
+     "esc",
+     "allega_int",
+     "censo"
+    ],
+    "final": [
+     "ten_viv",
+     "edad",
+     "esc",
+     "allega_int",
+     "censo"
+    ]
+   },
+   "top5_mismo_conjunto": true,
+   "top5_mismo_orden": false
+  },
+  "importancia_media_cv": {
+   "ten_viv": 0.09977054762706743,
+   "allega_int": 0.06446861359961721,
+   "allega_ext": 0.006324765571171345,
+   "quintil_ingreso": 0.02844026248922607,
+   "r1a": 0.02749268655283855,
+   "esc": 0.06926095427316369,
+   "esc_no_aplica": 0.013067306220347134,
+   "edad": 0.08102954904994812,
+   "v1": 0.007108400380403643,
+   "v2": 0.0018650770191410318
+  },
+  "importancia_desv_cv": {
+   "ten_viv": 0.0020668036889927837,
+   "allega_int": 0.0030588194181063143,
+   "allega_ext": 0.0005545766880614588,
+   "quintil_ingreso": 0.0032095469878781675,
+   "r1a": 0.00039284001654255984,
+   "esc": 0.0035612495472992036,
+   "esc_no_aplica": 0.0010512755281152733,
+   "edad": 0.001860043299357103,
+   "v1": 0.0006639883512639007,
+   "v2": 0.000728829112045282
+  },
+  "censo_total_por_modelo": {
+   "cv1": 0.05674208474554442,
+   "cv2": 0.05026644997248785,
+   "cv3": 0.05334481416022788,
+   "cv4": 0.056159572316489555,
+   "cv5": 0.056775033324144054,
+   "final": 0.057431615186338346
+  }
+ },
+ "G9": {
+  "disponible": true,
+  "fuentes": [
+   "INE (2017). Censo de Población y Vivienda 2017, cuestionario censal, pregunta 1 de observación (copia en IPUMS International, enum_form_cl2017a.pdf).",
+   "INE (2018). Censo 2017: conceptos usados en cuadros estadísticos (tabulado 7.2 y población por tipo de operativo)."
+  ],
+  "etiquetas": {
+   "1": "Casa",
+   "2": "Departamento en edificio",
+   "3": "Vivienda tradicional indígena (ruka, pae pae u otras)",
+   "4": "Pieza en casa antigua o en conventillo",
+   "5": "Mediagua, mejora, rancho o choza",
+   "6": "Móvil (carpa, casa rodante o similar)",
+   "7": "Otro tipo de vivienda particular",
+   "8": "Vivienda colectiva (residencial, pensión, hogar de ancianos, etc.)",
+   "9": "Operativo especial de personas en tránsito (no es una vivienda; inferido del microdato)",
+   "10": "Operativo especial calle (no es una vivienda; inferido del microdato)"
+  },
+  "registros_rm": 2378490,
+  "por_codigo": {
+   "1": 1600392,
+   "2": 717086,
+   "3": 321,
+   "4": 30098,
+   "5": 18829,
+   "6": 308,
+   "7": 9084,
+   "8": 2324,
+   "9": 9,
+   "10": 39
+  },
+  "particulares_1_7": 2376118,
+  "particulares_ocupadas_P02_1": 2163534,
+  "particulares_no_ocupadas_P02_2_4": 212584,
+  "codigos_8_10": 2372,
+  "especiales": {
+   "8": {
+    "registros": 2324,
+    "comunas": 52,
+    "personas": 78763,
+    "personas_por_registro": 33.89113597246127,
+    "P02_valores": {
+     "1": 2324
+    },
+    "P03A_P04_CANT_HOG_98": true,
+    "max_registros_por_comuna": 365,
+    "comunas_nombres": null
+   },
+   "9": {
+    "registros": 9,
+    "comunas": 9,
+    "personas": 9113,
+    "personas_por_registro": 1012.5555555555555,
+    "P02_valores": {
+     "1": 9
+    },
+    "P03A_P04_CANT_HOG_98": true,
+    "max_registros_por_comuna": 1,
+    "comunas_nombres": [
+     "Colina",
+     "Estación Central",
+     "Isla de Maipo",
+     "Las Condes",
+     "Pudahuel",
+     "San Miguel",
+     "Santiago",
+     "Vitacura",
+     "Ñuñoa"
+    ]
+   },
+   "10": {
+    "registros": 39,
+    "comunas": 39,
+    "personas": 2740,
+    "personas_por_registro": 70.25641025641026,
+    "P02_valores": {
+     "1": 39
+    },
+    "P03A_P04_CANT_HOG_98": true,
+    "max_registros_por_comuna": 1,
+    "comunas_nombres": null
+   }
+  },
+  "categoria_4": {
+   "registros": 30098,
+   "proporcion_rm": 0.012654247022270432
+  },
+  "n_viviendas_incluye": "todos los registros del microdato de la comuna: viviendas particulares ocupadas y desocupadas (P01 = 1 a 7), viviendas colectivas (8) y los dos operativos especiales (9 y 10)",
+  "nota_cant_hog_98": "En los códigos 8 a 10, CANT_HOG vale 98 (no aplica). La limpieza convierte 98 a NaN solo en P01 a P05 y P04, no en CANT_HOG, así que esos 98 entran a las estadísticas comunales de N_HOGARES.",
+  "n_hogares_media_con_98_max_diferencia": 1.1344139103017428,
+  "n_hogares_media_con_98_comuna_mas_afectada": "Alhué"
+ },
+ "segundos": 208
+}

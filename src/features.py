@@ -13,11 +13,15 @@ Ofrece dos esquemas de split:
   2024 (año que el modelo nunca vio), para auditar estabilidad temporal.
 """
 
+import logging
+import warnings
 from typing import List, Tuple
 
 import pandas as pd
 from imblearn.over_sampling import SMOTE
 from sklearn.model_selection import GroupShuffleSplit
+
+logger = logging.getLogger(__name__)
 
 RANDOM_STATE = 42
 DIRECTORIO_PROCESADOS = "data/processed"
@@ -60,40 +64,31 @@ def _cargar_casen_consolidado(rutas: dict = RUTAS_CASEN) -> pd.DataFrame:
     return pd.concat(dataframes, ignore_index=True)
 
 
-def _agregar_censo_rm(df_censo: pd.DataFrame) -> pd.Series:
-    """Promedia las variables comunales del Censo a través de las 52 comunas de la RM."""
-    columnas_excluir = [c for c in ("COMUNA", "COMUNA_NOMBRE") if c in df_censo.columns]
-    return df_censo.drop(columns=columnas_excluir).mean(numeric_only=True)
-
-
 def _unir_con_censo(df_casen: pd.DataFrame, ruta_censo: str = RUTA_CENSO2017) -> pd.DataFrame:
-    """Une CASEN con el Censo 2017 comunal.
+    """Une CASEN con el Censo 2017 comunal mediante un Inner Join por ``comuna``.
 
-    Si CASEN incluye la columna ``comuna`` (código CUT), se realiza un Inner
-    Join real por comuna. Si no está disponible (esquema de CASEN sin
-    columna de comuna), se inyectan las variables del Censo agregadas a
-    nivel RM (promedio de las 52 comunas) como constantes para cada
-    registro — pierde granularidad comunal pero permite ejecutar el
-    pipeline con los datos disponibles.
+    Si CASEN no trae la columna ``comuna`` (código CUT) se lanza un error: no se
+    rellenan las variables del Censo con constantes. Si el cruce pierde
+    registros (comunas de CASEN sin fila en el Censo) se emite una advertencia.
     """
+    if "comuna" not in df_casen.columns:
+        raise ValueError(
+            "CASEN no incluye la columna 'comuna' (código CUT): no se puede unir con el "
+            "Censo 2017 por comuna. Regenere los CSV de data/processed/ con la limpieza "
+            "(python main.py) antes de construir la matriz."
+        )
+
     df_censo = pd.read_csv(ruta_censo)
     print(f"[OK] Censo 2017 comunal cargado: {df_censo.shape}")
 
-    if "comuna" in df_casen.columns:
-        antes = len(df_casen)
-        df_unido = df_casen.merge(df_censo, left_on="comuna", right_on="COMUNA", how="inner")
-        print(f"[OK] Join comunal CASEN-Censo: {antes} -> {len(df_unido)} registros")
-        return df_unido
-
-    print("[ADVERTENCIA] CASEN no incluye la columna 'comuna' (esquema desactualizado): "
-          "se inyectan variables del Censo agregadas a nivel RM (promedio de 52 comunas) "
-          "como constantes en lugar de un join comunal real.")
-    agregado_rm = _agregar_censo_rm(df_censo)
-    df_unido = df_casen.copy()
-    for columna, valor in agregado_rm.items():
-        df_unido[columna] = valor
-    print(f"[OK] Variables Censo RM inyectadas: {len(agregado_rm)} columnas")
-
+    antes = len(df_casen)
+    df_unido = df_casen.merge(df_censo, left_on="comuna", right_on="COMUNA", how="inner")
+    print(f"[OK] Join comunal CASEN-Censo: {antes} -> {len(df_unido)} registros")
+    if len(df_unido) < antes:
+        mensaje = (f"El cruce CASEN-Censo 2017 por comuna perdió {antes - len(df_unido)} de {antes} registros "
+                   "(comunas de CASEN sin fila en el Censo).")
+        logger.warning(mensaje)
+        warnings.warn(mensaje, UserWarning, stacklevel=2)
     return df_unido
 
 

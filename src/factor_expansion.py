@@ -22,10 +22,10 @@ from pathlib import Path
 
 import pandas as pd
 
-from src.config import ANIOS_CASEN, CODIGO_REGION_RM, DIR_CASEN_CRUDOS
+from src.config import ANIOS_CASEN, CODIGO_REGION_RM, DIR_CASEN_CRUDOS, DIR_FASE6
 from src.features import RUTAS_CASEN
 
-DIR_SALIDA_DEFECTO = Path(r"C:\pmhc_doc\fase6")
+DIR_SALIDA_DEFECTO = DIR_FASE6
 
 
 def verificar_cruce(anio: int) -> dict:

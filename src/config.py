@@ -27,6 +27,8 @@ DIR_CASEN_CRUDOS = RAIZ / "data" / "raw" / "CASEN"
 DIR_REPORTES = RAIZ / "reports"
 RUTA_TUNING_POR_HOGAR = DIR_REPORTES / "tuning_resultados.json"
 RUTA_TUNING_SIN_AGRUPAR = DIR_REPORTES / "tuning_resultados_sin_agrupar.json"
+# Salidas de los scripts de respaldo de la memoria (tablas 3.2, 3.4, 3.5 y Anexo A).
+DIR_FASE6 = DIR_REPORTES / "fase6"
 
 # --- Explicabilidad -----------------------------------------------------------
 # SHAP (TreeExplainer) sobre todo el test (~18 mil filas) tarda ~26 min; con una

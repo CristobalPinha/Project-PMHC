@@ -26,9 +26,9 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from src.config import ANIOS_CASEN, CODIGO_REGION_RM, DIR_CASEN_CRUDOS
+from src.config import ANIOS_CASEN, CODIGO_REGION_RM, DIR_CASEN_CRUDOS, DIR_FASE6
 
-DIR_SALIDA_DEFECTO = Path(r"C:\pmhc_doc\fase6")
+DIR_SALIDA_DEFECTO = DIR_FASE6
 CATEGORIAS = {1: "sin_hacinamiento", 2: "medio_2.5_a_3.49", 3: "alto_3.5_a_4.9", 4: "critico_5_o_mas"}
 VAR_DORM_HOGAR = {2017: "v30a", 2022: "v29a", 2024: "v29a"}
 COLUMNAS = ["folio", "region", "estrato", "numper", "ind_hacina", "hh_d_hacina_2015", "v27a", "v28"]

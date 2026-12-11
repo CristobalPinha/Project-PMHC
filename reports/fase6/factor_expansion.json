@@ -1,0 +1,68 @@
+{
+  "2017": {
+    "cruce": {
+      "personas_procesadas": 42364,
+      "personas_crudo_rm_con_objetivo": 42364,
+      "hogares_procesados": 13497,
+      "hogares_con_cruce": 13497,
+      "tasa_cruce_hogares": 1.0,
+      "hogares_con_igual_n_personas": 13497,
+      "personas_con_factor": 42364,
+      "tasa_cruce_personas": 1.0,
+      "suma_factor_procesado": 7549588.0,
+      "suma_factor_crudo": 7549588.0,
+      "personas_expandidas_millones": 7.55
+    },
+    "prevalencia": {
+      "sin_ponderar": 0.10816,
+      "ponderada": 0.12052,
+      "comunas_dif_abs_media_pts": 1.271,
+      "comunas_dif_abs_max_pts": 13.66,
+      "corr_comunal": 0.8798
+    }
+  },
+  "2022": {
+    "cruce": {
+      "personas_procesadas": 38550,
+      "personas_crudo_rm_con_objetivo": 38550,
+      "hogares_procesados": 13185,
+      "hogares_con_cruce": 13185,
+      "tasa_cruce_hogares": 1.0,
+      "hogares_con_igual_n_personas": 13185,
+      "personas_con_factor": 38550,
+      "tasa_cruce_personas": 1.0,
+      "suma_factor_procesado": 8309426.0,
+      "suma_factor_crudo": 8309426.0,
+      "personas_expandidas_millones": 8.309
+    },
+    "prevalencia": {
+      "sin_ponderar": 0.08104,
+      "ponderada": 0.09151,
+      "comunas_dif_abs_media_pts": 1.271,
+      "comunas_dif_abs_max_pts": 6.516,
+      "corr_comunal": 0.9597
+    }
+  },
+  "2024": {
+    "cruce": {
+      "personas_procesadas": 40609,
+      "personas_crudo_rm_con_objetivo": 40609,
+      "hogares_procesados": 14150,
+      "hogares_con_cruce": 14150,
+      "tasa_cruce_hogares": 1.0,
+      "hogares_con_igual_n_personas": 14150,
+      "personas_con_factor": 40609,
+      "tasa_cruce_personas": 1.0,
+      "suma_factor_procesado": 8430761.0,
+      "suma_factor_crudo": 8430761.0,
+      "personas_expandidas_millones": 8.431
+    },
+    "prevalencia": {
+      "sin_ponderar": 0.07242,
+      "ponderada": 0.07564,
+      "comunas_dif_abs_media_pts": 0.892,
+      "comunas_dif_abs_max_pts": 5.617,
+      "corr_comunal": 0.9655
+    }
+  }
+}

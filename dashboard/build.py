@@ -3,8 +3,7 @@
 Toma la plantilla ``dashboard/src/index.html``, incrusta los estilos (con las
 fuentes IBM Plex como data URI), los scripts y el contrato de datos generado
 por ``src.exportar_dashboard``, y escribe ``dashboard/dist/Dashboard_PMHC.html``.
-El resultado se abre con doble clic, sin servidor ni internet; la app local
-(Streamlit) embebe este mismo archivo.
+El resultado se abre con doble clic, sin servidor ni internet.
 
 El asistente (minichat) fue descartado del alcance del proyecto (ver la sección
 "Decisión sobre el asistente conversacional" del Avance 1): queda fuera del HTML

@@ -37,6 +37,8 @@
   const LEY_SERIE = { random_forest: 'ley-s1', regresion_logistica: 'ley-s2' };
   const NOMBRE_MODELO = { random_forest: 'Random Forest', regresion_logistica: 'Regresión logística' };
   const UMBRAL_HIPOTESIS = 0.75;
+  /** AUC-ROC del Random Forest en la validación cruzada de cinco particiones por hogar (corrida unificada, la cifra de la memoria). */
+  const AUC_VALIDACION_CRUZADA_MEMORIA = 0.804;
   const OBJETIVO = 'hh_d_hacina';
   /** Claves de variables del modelo que corresponden a una fila del descriptivo con otra clave. */
   const ALIAS_AVISOS = { ingreso: ['ytotcorh', 'quintil_ingreso'] };
@@ -490,6 +492,13 @@
         esquemas.flatMap(esq => modelosPresentes.map(mo => buscar(mo, esq)).filter(Boolean).map(d => [
           `${d.nombre || nombreModelo(datos, d.modelo)} · ${d.etiqueta_esquema || d.esquema}`,
           auc(d.auc_roc), f.decimal(d.average_precision, 3), f.decimal(d.f1, 3), f.decimal(d.precision, 3), f.decimal(d.recall, 3)]))));
+
+      // Nota E9: el AUC de la partición aleatoria difiere del que informa la memoria (validación cruzada).
+      const aleatorioRf = buscar('random_forest', 'aleatorio');
+      if (aleatorioRf) {
+        host.appendChild(h('p', { class: 'nota-dato', texto: `El AUC-ROC de la partición aleatoria (${auc(aleatorioRf.auc_roc)}) corresponde a una sola partición de prueba. ` +
+          `La memoria informa ${f.decimal(AUC_VALIDACION_CRUZADA_MEMORIA, 3)} porque usa validación cruzada de cinco particiones agrupadas por hogar.` }));
+      }
     }
 
     // ---- validación (filtración por hogar) ----------------------------------------

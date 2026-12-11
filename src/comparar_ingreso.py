@@ -24,12 +24,13 @@ import pandas as pd
 from sklearn.metrics import average_precision_score, roc_auc_score
 from sklearn.model_selection import StratifiedGroupKFold
 
+from src.config import DIR_FASE6
 from src.features import RANDOM_STATE, VARIANTES_INGRESO, _construir_dataframe_unido, _separar_X_y, grupos_hogar
 from src.models import construir_pipeline_lr, construir_random_forest
 
 N_FOLDS = 5
 MODELOS = {"random_forest": construir_random_forest, "regresion_logistica": construir_pipeline_lr}
-RUTA_SALIDA_DEFECTO = Path(r"C:\pmhc_doc\fase6\ingreso_comparacion.json")
+RUTA_SALIDA_DEFECTO = DIR_FASE6 / "ingreso_comparacion.json"
 
 
 def _auc_ap(modelo, X_tr, y_tr, X_te, y_te) -> tuple:

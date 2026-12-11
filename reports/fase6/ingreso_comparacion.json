@@ -1,0 +1,98 @@
+{
+  "ytotcorh": {
+    "n_filas": 121523,
+    "n_variables": 68,
+    "random_forest": {
+      "cv_auc_media": 0.8,
+      "cv_auc_desv": 0.0097,
+      "cv_auc_folds": [
+        0.8012,
+        0.8014,
+        0.7836,
+        0.8046,
+        0.8094
+      ],
+      "cv_ap_media": 0.2887,
+      "temporal_auc_2024": 0.7934,
+      "temporal_ap_2024": 0.2547
+    },
+    "regresion_logistica": {
+      "cv_auc_media": 0.8051,
+      "cv_auc_desv": 0.0086,
+      "cv_auc_folds": [
+        0.8146,
+        0.8004,
+        0.7932,
+        0.8059,
+        0.8114
+      ],
+      "cv_ap_media": 0.2857,
+      "temporal_auc_2024": 0.7988,
+      "temporal_ap_2024": 0.2366
+    }
+  },
+  "quintil_ingreso": {
+    "n_filas": 121523,
+    "n_variables": 68,
+    "random_forest": {
+      "cv_auc_media": 0.7965,
+      "cv_auc_desv": 0.0074,
+      "cv_auc_folds": [
+        0.795,
+        0.7946,
+        0.7859,
+        0.8016,
+        0.8052
+      ],
+      "cv_ap_media": 0.2854,
+      "temporal_auc_2024": 0.7936,
+      "temporal_ap_2024": 0.2536
+    },
+    "regresion_logistica": {
+      "cv_auc_media": 0.8007,
+      "cv_auc_desv": 0.0085,
+      "cv_auc_folds": [
+        0.8116,
+        0.7964,
+        0.7895,
+        0.8,
+        0.8059
+      ],
+      "cv_ap_media": 0.2827,
+      "temporal_auc_2024": 0.7939,
+      "temporal_ap_2024": 0.2345
+    }
+  },
+  "percentil_ingreso": {
+    "n_filas": 121523,
+    "n_variables": 68,
+    "random_forest": {
+      "cv_auc_media": 0.7979,
+      "cv_auc_desv": 0.0079,
+      "cv_auc_folds": [
+        0.7977,
+        0.7948,
+        0.7865,
+        0.8049,
+        0.8056
+      ],
+      "cv_ap_media": 0.2849,
+      "temporal_auc_2024": 0.7952,
+      "temporal_ap_2024": 0.2511
+    },
+    "regresion_logistica": {
+      "cv_auc_media": 0.8013,
+      "cv_auc_desv": 0.008,
+      "cv_auc_folds": [
+        0.8112,
+        0.7972,
+        0.7906,
+        0.8007,
+        0.8067
+      ],
+      "cv_ap_media": 0.2836,
+      "temporal_auc_2024": 0.7953,
+      "temporal_ap_2024": 0.2363
+    }
+  }
+}

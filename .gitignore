@@ -60,7 +60,7 @@ __pycache__/
 .Python
 build/
 develop-eggs/
-dist/
+/dist/
 downloads/
 eggs/
 .eggs/
@@ -201,3 +201,14 @@ docker-compose.override.yml
 # ============================================================================
 
 .claude/
+
+# ============================================================================
+# EXCEPCIONES: se versionan el tablero construido y los respaldos de la memoria
+# ============================================================================
+# Las reglas globales de arriba (dist/ y *.csv) ignoraban estos archivos. Git no
+# puede re-incluir un archivo si su carpeta está excluida, por eso `dist/` se
+# acotó a la raíz (/dist/) y las excepciones van después de `*.csv`.
+!dashboard/dist/
+!dashboard/dist/Dashboard_PMHC.html
+!reports/fase6/
+!reports/fase6/*.csv

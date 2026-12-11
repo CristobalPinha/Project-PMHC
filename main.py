@@ -1,8 +1,10 @@
 """Pipeline orquestador principal - Punto de entrada único para el proyecto.
 
-Ejecuta el flujo de limpieza reformulado (``src.data_cleaning``) para las
-tres fuentes de datos del proyecto -CASEN, Censo 2017 y Censo 2024- y
-guarda los dataframes resultantes en ``data/processed/``. Luego entrena y
+Ejecuta el flujo de limpieza (``src.data_cleaning``) para las fuentes del
+modelo, CASEN 2017, 2022 y 2024 y Censo 2017, y guarda los dataframes
+resultantes en ``data/processed/``. La variable objetivo es ``hh_d_hacina_2015``
+de CASEN (renombrada ``hh_d_hacina``): 1 si el hogar tiene 2,5 o más personas
+por dormitorio de uso exclusivo. Luego entrena y
 evalúa los modelos, exporta la sección "Modelo y explicación" del dashboard
 (``src.exportar_modelo``) y, como último paso (Fase 5), agrega el riesgo por
 comuna y año y construye el dashboard autocontenido en ``dashboard/dist/``.
@@ -16,11 +18,7 @@ import pandas as pd
 
 from dashboard.build import construir as construir_dashboard
 from src.agregacion_comunal import main as agregar_riesgo_comunal
-from src.data_cleaning import (
-    procesar_censo2017,
-    procesar_censo2024,
-    procesar_pipeline_casen,
-)
+from src.data_cleaning import procesar_censo2017, procesar_pipeline_casen
 from src.explainability import calcular_shap, muestra_shap
 from src.exportar_modelo import exportar_modelo
 from src.features import construir_matriz_ml
@@ -45,7 +43,7 @@ def guardar_dataframe(df: Optional[pd.DataFrame], nombre_archivo: str) -> Option
 
 
 def limpiar_fuentes() -> None:
-    """Limpia CASEN, Censo 2017 y Censo 2024 y guarda los CSV en ``data/processed/``."""
+    """Limpia CASEN y Censo 2017 y guarda los CSV en ``data/processed/``."""
 
     # --- CASEN (2017, 2022, 2024) -----------------------------------------
     resultados_casen = procesar_pipeline_casen([2017, 2022, 2024])
@@ -55,13 +53,6 @@ def limpiar_fuentes() -> None:
     # --- Censo 2017: distribución comunal (microdatos de Viviendas) -------
     df_censo2017 = procesar_censo2017()
     guardar_dataframe(df_censo2017, "censo2017_rm_distribucion_comunal.csv")
-
-    # --- Censo 2024: matrices Redatam consolidadas -------------------------
-    try:
-        df_censo2024 = procesar_censo2024()
-        guardar_dataframe(df_censo2024, "censo2024_rm_matrices_comunales.csv")
-    except FileNotFoundError as error:
-        print(f"[ERROR] {error}")
 
 
 def main(limpiar: bool = True) -> None:

@@ -1,3 +1,5 @@
+> **Aviso:** reporte de una versión anterior del proyecto. Describe SMOTE, 67 variables y el Censo 2024, que no corresponden al modelo final (Random Forest con `class_weight`, 68 variables, CASEN 2017, 2022 y 2024 y Censo 2017). Se conserva solo como registro histórico.
+
 # Reporte de Ejecución — Pipeline Completo (`main.py`)
 
 **Fecha de ejecución:** 2026-07-16

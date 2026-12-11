@@ -78,3 +78,41 @@ def test_matriz_temporal_prueba_en_2024():
 def test_devolver_grupos_exige_sin_smote():
     with pytest.raises(ValueError):
         construir_matriz_ml(aplicar_smote=True, devolver_grupos=True)
+
+
+# --- Cruce con el Censo 2017 ------------------------------------------------
+
+def _censo_sintetico(tmp_path):
+    ruta = tmp_path / "censo.csv"
+    pd.DataFrame({
+        "COMUNA": [13101, 13102],
+        "COMUNA_NOMBRE": ["Santiago", "Cerrillos"],
+        "N_VIVIENDAS": [100, 200],
+    }).to_csv(ruta, index=False)
+    return str(ruta)
+
+
+def test_cruce_con_censo_es_por_comuna(tmp_path):
+    from src.features import _unir_con_censo
+
+    casen = pd.DataFrame({"comuna": [13101, 13102, 13102], "x": [1, 2, 3]})
+    unido = _unir_con_censo(casen, _censo_sintetico(tmp_path))
+    assert len(unido) == 3
+    # cada registro recibe el valor de su propia comuna, no una constante
+    assert unido.sort_values("x")["N_VIVIENDAS"].tolist() == [100, 200, 200]
+
+
+def test_cruce_sin_comuna_lanza_error(tmp_path):
+    from src.features import _unir_con_censo
+
+    with pytest.raises(ValueError, match="comuna"):
+        _unir_con_censo(pd.DataFrame({"x": [1, 2]}), _censo_sintetico(tmp_path))
+
+
+def test_cruce_advierte_si_pierde_registros(tmp_path):
+    from src.features import _unir_con_censo
+
+    casen = pd.DataFrame({"comuna": [13101, 99999], "x": [1, 2]})
+    with pytest.warns(UserWarning, match="perdió"):
+        unido = _unir_con_censo(casen, _censo_sintetico(tmp_path))
+    assert len(unido) == 1

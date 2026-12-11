@@ -1,8 +1,11 @@
+# Versiones exactas del entorno de la corrida final (Python 3.12.10, pip freeze).
 pandas==2.3.3
-numpy>=1.26,<2.4
+numpy==2.3.5
 scikit-learn==1.7.2
-matplotlib
-seaborn
-imbalanced-learn
-shap
-joblib
+scipy==1.18.1
+shap==0.54.1
+imbalanced-learn==0.14.2
+joblib==1.6.0
+matplotlib==3.11.2
+seaborn==0.13.2
+pytest==9.1.1

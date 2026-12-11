@@ -12,17 +12,17 @@ from pathlib import Path
 
 import pandas as pd
 
-from src.config import DIR_PROCESADOS
+from src.config import DIR_FASE6, DIR_PROCESADOS
 
 RUTA_CENSO = DIR_PROCESADOS / "censo2017_rm_distribucion_comunal.csv"
-DIR_SALIDA_DEFECTO = Path(r"C:\pmhc_doc\fase6")
+DIR_SALIDA_DEFECTO = DIR_FASE6
 
 # columna base -> (variable del microdato, descripción de la pregunta)
 # Nota: P03A son los muros exteriores y P03B la cubierta del techo (confirmado en la Fase 6 con
 # verificar_materiales), pero data_cleaning los nombra al revés (MAT_TECHO = P03A); se conservan los
 # nombres de columna por compatibilidad y las descripciones dicen lo que miden.
 ORIGEN = {
-    "N_VIVIENDAS": ("(conteo de filas)", "Número de viviendas particulares del microdato en la comuna"),
+    "N_VIVIENDAS": ("(conteo de filas)", "Número de registros de vivienda del microdato en la comuna (particulares y colectivas)"),
     "N_DORMITORIOS": ("P04", "Número de piezas usadas como dormitorio en la vivienda"),
     "N_HOGARES": ("CANT_HOG", "Cantidad de hogares que residen en la vivienda"),
     "N_PERSONAS": ("CANT_PER", "Cantidad de personas que residen en la vivienda"),
@@ -88,8 +88,8 @@ def verificar_materiales() -> pd.DataFrame:
 
     CASEN ``v2`` (material de los muros) comparte categorías con el Censo: 1 hormigón, 2 albañilería,
     3 tabique forrado, 4 tabique sin forro, 5 adobe, 6 precario. Si ``MAT_TECHO`` (P03A) fueran los
-    techos, no seguiría a ``v2`` entre comunas; sigue con correlaciones de 0,89 a 0,96 en las categorías
-    1, 2, 3 y 5, mientras ``MAT_PAREDES`` (P03B) no. Devuelve la correlación comunal de cada categoría
+    techos, no seguiría a ``v2`` entre comunas; sigue con correlaciones de 0,74 a 0,96 en las categorías
+    1 a 5 (sobre 0,85 en las categorías 1, 2, 3 y 5), mientras ``MAT_PAREDES`` (P03B) no. Devuelve la correlación comunal de cada categoría
     ``k`` de ``MAT_TECHO`` y ``MAT_PAREDES`` con la proporción de hogares CASEN con ``v2 = k``.
     """
     censo = pd.read_csv(RUTA_CENSO).set_index("COMUNA")
