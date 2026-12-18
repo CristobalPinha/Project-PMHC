@@ -64,7 +64,7 @@ Si falta alguna columna obligatoria (`folio`, `expr`, `ytotcorh`, `estrato`, `re
 | `python -m src.analisis_complementarios` | `reports/fase6/complementarios.json` y `.md` |
 | `python -m src.shap_direccion` | `reports/fase6/shap_direccion.json` y figuras en `reports/figures/` |
 | `python -m src.sensibilidad_profundidad` | `reports/fase6/sensibilidad_profundidad.json` |
-| `python -m src.sensibilidad_variables` | `reports/fase6/sensibilidad_variables.json` |
+| `python -m src.sensibilidad_variables [--parte vivienda]` | `reports/fase6/sensibilidad_variables.json` (sección `vivienda` con la segunda parte) |
 | `python -m dashboard.build [--con-asistente]` | `dashboard/dist/Dashboard_PMHC.html` |
 | `python -m src.exploratorio.censo2024` | `data/processed/censo2024_rm_matrices_comunales.csv` (no lo usa nadie) |
 | `python -m pytest -q` | Pruebas automáticas |

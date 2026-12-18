@@ -86,7 +86,7 @@ Las líneas punteadas marcan lo que no llega al modelo.
 | Evaluación | `src/corrida_unificada.py`, `src/evaluacion_robusta.py` | Candidatas, final, temporal, ablación, hogar, SHAP y referencia sin agrupar; bootstrap por hogar, DeLong, V de Cramér | Evaluación de la memoria |
 | Evaluación | `src/analisis_complementarios.py` | Regresión Logística con variables indicadoras, grilla de C extendida, bosque sin límite con partición por hogar, captura pareada, AUC univariado, comuna como variable, faltantes y desviación muestral | Evaluación de la memoria |
 | Evaluación | `src/sensibilidad_profundidad.py` | Profundidades de 5 a 10 del Random Forest con el diseño del modelo final: AUC-ROC por hogar y por persona, brecha de memorización, ajuste comunal y regla de selección | Evaluación de la memoria |
-| Evaluación | `src/sensibilidad_variables.py` | Seis variables de CASEN que no entraron al modelo (sexo, estado civil, parentesco, zona, pueblo indígena y condición de actividad), leídas de los microdatos crudos y agregadas juntas y por separado con el diseño del modelo final | Evaluación de la memoria |
+| Evaluación | `src/sensibilidad_variables.py` | Seis variables de CASEN que no entraron al modelo (sexo, estado civil, parentesco, zona, pueblo indígena y condición de actividad), leídas de los microdatos crudos y agregadas juntas y por separado con el diseño del modelo final; con `--parte vivienda`, las nueve preguntas del módulo de vivienda comparables entre rondas (materialidad, servicios y tamaño) | Evaluación de la memoria |
 | Evaluación | `src/shap_direccion.py` | Dirección de SHAP, dependencia, casos locales y estabilidad entre los modelos de la validación cruzada | Evaluación de la memoria |
 | Respaldos | `src/evidencia_hacinamiento.py`, `src/comparar_ingreso.py`, `src/factor_expansion.py`, `src/censo_variables.py` | Tablas 3.2, 3.4 y 3.5 y Anexo A, con salida en `reports/fase6/` | Evaluación de la memoria |
 | Exploratorio | `src/exploratorio/censo2024.py`, `src/exploratorio/homologacion_borrador.py` | Consolidación de las tablas Redatam del Censo 2024 y diccionarios de equivalencia de categorías 2024 a 2017 (borrador) | Exploratorio, no integrado |
@@ -109,7 +109,7 @@ Las líneas punteadas marcan lo que no llega al modelo.
 | `python -m src.analisis_complementarios` | `reports/fase6/complementarios.json` y `.md` |
 | `python -m src.shap_direccion` | `reports/fase6/shap_direccion.json` y figuras en `reports/figures/` |
 | `python -m src.sensibilidad_profundidad` | `reports/fase6/sensibilidad_profundidad.json` |
-| `python -m src.sensibilidad_variables` | `reports/fase6/sensibilidad_variables.json` |
+| `python -m src.sensibilidad_variables [--parte vivienda]` | `reports/fase6/sensibilidad_variables.json` (sección `vivienda` con la segunda parte) |
 | `python -m dashboard.build [--con-asistente]` | `dashboard/dist/Dashboard_PMHC.html` |
 | `python -m src.exploratorio.censo2024` | `data/processed/censo2024_rm_matrices_comunales.csv` (no lo usa nadie) |
 
@@ -135,7 +135,7 @@ Se versionan: código, pruebas, `reports/*.json`, `reports/*.md`, `reports/fase6
 | Figuras 4.5, 4.7 y 4.8 (capturas) | Tablero (`dashboard.build`) |
 | Anexo A (variables del Censo 2017) | `src.censo_variables` → `reports/fase6/censo_variables.md` |
 | Anexo C y párrafo final de la sección 3.7 (sensibilidad a la profundidad) | `src.sensibilidad_profundidad` → `reports/fase6/sensibilidad_profundidad.json` |
-| Anexo C y sección 3.1 (variables excluidas) | `src.sensibilidad_variables` → `reports/fase6/sensibilidad_variables.json` |
+| Anexo C y sección 3.1 (variables excluidas y módulo de vivienda) | `src.sensibilidad_variables` → `reports/fase6/sensibilidad_variables.json` |
 | Anexo D (componentes del tablero) | `dashboard/src/` |
 
 ## 7. Reglas verificadas por pruebas
