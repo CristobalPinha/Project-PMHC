@@ -47,7 +47,7 @@ flowchart TD
     CU --> REP
     FE --> RESP[comparar_ingreso · factor_expansion<br/>evidencia_hacinamiento · censo_variables]:::eval
     RESP --> F6[(reports/fase6/)]
-    FE --> COMP[analisis_complementarios · shap_direccion]:::eval
+    FE --> COMP[analisis_complementarios · shap_direccion · sensibilidad_profundidad · sensibilidad_variables]:::eval
     COMP --> F6
 
     FE --> MO[models + explainability<br/>+ visualization]:::nucleo
@@ -85,6 +85,8 @@ Las líneas punteadas marcan lo que no llega al modelo.
 | Evaluación | `src/tuning.py` | Búsqueda de hiperparámetros con CV agrupada por hogar (aleatoria y temporal) | Evaluación de la memoria |
 | Evaluación | `src/corrida_unificada.py`, `src/evaluacion_robusta.py` | Candidatas, final, temporal, ablación, hogar, SHAP y referencia sin agrupar; bootstrap por hogar, DeLong, V de Cramér | Evaluación de la memoria |
 | Evaluación | `src/analisis_complementarios.py` | Regresión Logística con variables indicadoras, grilla de C extendida, bosque sin límite con partición por hogar, captura pareada, AUC univariado, comuna como variable, faltantes y desviación muestral | Evaluación de la memoria |
+| Evaluación | `src/sensibilidad_profundidad.py` | Profundidades de 5 a 10 del Random Forest con el diseño del modelo final: AUC-ROC por hogar y por persona, brecha de memorización, ajuste comunal y regla de selección | Evaluación de la memoria |
+| Evaluación | `src/sensibilidad_variables.py` | Seis variables de CASEN que no entraron al modelo (sexo, estado civil, parentesco, zona, pueblo indígena y condición de actividad), leídas de los microdatos crudos y agregadas juntas y por separado con el diseño del modelo final | Evaluación de la memoria |
 | Evaluación | `src/shap_direccion.py` | Dirección de SHAP, dependencia, casos locales y estabilidad entre los modelos de la validación cruzada | Evaluación de la memoria |
 | Respaldos | `src/evidencia_hacinamiento.py`, `src/comparar_ingreso.py`, `src/factor_expansion.py`, `src/censo_variables.py` | Tablas 3.2, 3.4 y 3.5 y Anexo A, con salida en `reports/fase6/` | Evaluación de la memoria |
 | Exploratorio | `src/exploratorio/censo2024.py`, `src/exploratorio/homologacion_borrador.py` | Consolidación de las tablas Redatam del Censo 2024 y diccionarios de equivalencia de categorías 2024 a 2017 (borrador) | Exploratorio, no integrado |
@@ -106,6 +108,8 @@ Las líneas punteadas marcan lo que no llega al modelo.
 | `python -m src.censo_variables` | `reports/fase6/censo_variables.csv` y `.md` |
 | `python -m src.analisis_complementarios` | `reports/fase6/complementarios.json` y `.md` |
 | `python -m src.shap_direccion` | `reports/fase6/shap_direccion.json` y figuras en `reports/figures/` |
+| `python -m src.sensibilidad_profundidad` | `reports/fase6/sensibilidad_profundidad.json` |
+| `python -m src.sensibilidad_variables` | `reports/fase6/sensibilidad_variables.json` |
 | `python -m dashboard.build [--con-asistente]` | `dashboard/dist/Dashboard_PMHC.html` |
 | `python -m src.exploratorio.censo2024` | `data/processed/censo2024_rm_matrices_comunales.csv` (no lo usa nadie) |
 
@@ -130,7 +134,9 @@ Se versionan: código, pruebas, `reports/*.json`, `reports/*.md`, `reports/fase6
 | Figura 4.6 (riesgo frente a tasa observada) | `src.agregacion_comunal` → `data/output/riesgo_comunal.csv` |
 | Figuras 4.5, 4.7 y 4.8 (capturas) | Tablero (`dashboard.build`) |
 | Anexo A (variables del Censo 2017) | `src.censo_variables` → `reports/fase6/censo_variables.md` |
-| Anexo C (componentes del tablero) | `dashboard/src/` |
+| Anexo C y párrafo final de la sección 3.7 (sensibilidad a la profundidad) | `src.sensibilidad_profundidad` → `reports/fase6/sensibilidad_profundidad.json` |
+| Anexo C y sección 3.1 (variables excluidas) | `src.sensibilidad_variables` → `reports/fase6/sensibilidad_variables.json` |
+| Anexo D (componentes del tablero) | `dashboard/src/` |
 
 ## 7. Reglas verificadas por pruebas
 
@@ -183,4 +189,4 @@ Pasos que quedan a cargo del usuario:
 1. Etiquetar el commit evaluado: `git tag memoria-evaluada e60b642`.
 2. Hacer el commit con los cambios de esta limpieza (incluidos `reports/fase6/`, el tablero reconstruido y `docs/ARQUITECTURA.md`).
 3. Etiquetar el commit final, por ejemplo `git tag v1.0-memoria`.
-4. Citar en el Anexo D de la memoria la etiqueta, la tabla de versiones (`requirements.txt`) y la ubicación del tablero.
+4. Citar en el Anexo E de la memoria la etiqueta, la tabla de versiones (`requirements.txt`) y la ubicación del tablero.

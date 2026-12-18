@@ -52,11 +52,11 @@ def evaluar_variante(df: pd.DataFrame, ingreso: str) -> dict:
         auc, ap = np.array(res).T
         entrenamiento, prueba = (anio < 2024).to_numpy(), (anio == 2024).to_numpy()
         auc_t, ap_t = _auc_ap(fabrica(), X[entrenamiento], y[entrenamiento], X[prueba], y[prueba])
-        salida[nombre] = {"cv_auc_media": round(float(auc.mean()), 4), "cv_auc_desv": round(float(auc.std(ddof=1)), 4),
+        salida[nombre] = {"cv_auc_media": round(float(auc.mean()), 4), "cv_auc_desv": round(float(auc.std(ddof=0)), 4),
                           "cv_auc_folds": [round(float(v), 4) for v in auc],
                           "cv_ap_media": round(float(ap.mean()), 4),
                           "temporal_auc_2024": round(float(auc_t), 4), "temporal_ap_2024": round(float(ap_t), 4)}
-        print(f"[OK] {ingreso} | {nombre}: CV {auc.mean():.4f} ± {auc.std(ddof=1):.4f}, 2024 {auc_t:.4f} "
+        print(f"[OK] {ingreso} | {nombre}: CV {auc.mean():.4f} ± {auc.std(ddof=0):.4f}, 2024 {auc_t:.4f} "
               f"({time.time() - t0:.0f} s)", flush=True)
     return salida
 

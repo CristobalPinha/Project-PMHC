@@ -16,7 +16,7 @@ El modelo usa solo CASEN 2017, 2022 y 2024 y el Censo 2017.
 3. `src.features` cruza CASEN con el Censo 2017 por el código comunal (CUT) y separa los datos por hogar.
 4. `src.models`, `src.explainability` y `src.visualization` entrenan, explican y grafican; `src.agregacion_comunal` calcula el riesgo por comuna.
 5. `src.exportar_modelo`, `src.exportar_dashboard` y `dashboard.build` producen el tablero HTML.
-6. La evaluación de la memoria (`src.tuning`, `src.corrida_unificada`, `src.evaluacion_robusta`, los cuatro scripts de respaldo y los dos análisis adicionales) escribe en `reports/`.
+6. La evaluación de la memoria (`src.tuning`, `src.corrida_unificada`, `src.evaluacion_robusta`, los cuatro scripts de respaldo y los tres análisis adicionales) escribe en `reports/`.
 
 El detalle de módulos, la trazabilidad memoria a repositorio y las reglas de arquitectura están en [`docs/ARQUITECTURA.md`](docs/ARQUITECTURA.md).
 
@@ -63,6 +63,8 @@ Si falta alguna columna obligatoria (`folio`, `expr`, `ytotcorh`, `estrato`, `re
 | `python -m src.censo_variables` | `reports/fase6/censo_variables.csv` y `.md` |
 | `python -m src.analisis_complementarios` | `reports/fase6/complementarios.json` y `.md` |
 | `python -m src.shap_direccion` | `reports/fase6/shap_direccion.json` y figuras en `reports/figures/` |
+| `python -m src.sensibilidad_profundidad` | `reports/fase6/sensibilidad_profundidad.json` |
+| `python -m src.sensibilidad_variables` | `reports/fase6/sensibilidad_variables.json` |
 | `python -m dashboard.build [--con-asistente]` | `dashboard/dist/Dashboard_PMHC.html` |
 | `python -m src.exploratorio.censo2024` | `data/processed/censo2024_rm_matrices_comunales.csv` (no lo usa nadie) |
 | `python -m pytest -q` | Pruebas automáticas |
@@ -100,7 +102,7 @@ Project-PMHC/
 │   ├── data_cleaning.py, features.py, models.py, explainability.py, visualization.py
 │   ├── agregacion_comunal.py, exportar_modelo.py, exportar_dashboard.py
 │   ├── tuning.py, corrida_unificada.py, evaluacion_robusta.py    Evaluación de la memoria
-│   ├── analisis_complementarios.py, shap_direccion.py            Análisis adicionales de la memoria
+│   ├── analisis_complementarios.py, shap_direccion.py, sensibilidad_profundidad.py, sensibilidad_variables.py    Análisis adicionales
 │   ├── evidencia_hacinamiento.py, comparar_ingreso.py, factor_expansion.py, censo_variables.py
 │   └── exploratorio/     Censo 2024 y borrador de homologación (no integrado al modelo)
 ├── dashboard/            Fuentes (src/), build.py y tablero construido (dist/Dashboard_PMHC.html)
